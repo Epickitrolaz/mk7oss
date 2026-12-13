@@ -84,13 +84,23 @@ static const char *user_hash(const char *user)
     return NULL;
 }
 
+static int verify_hash(const char *pass, const char *hash)
+{
+    if (!hash || !*hash) return 0;
+    if (hash[0] == '!' || hash[0] == '*') return 0;
+    if (!strncmp(hash, "$1$", 3)) return md5crypt_verify(pass, hash);
+    if (!strncmp(hash, "$5$", 3)) return sha2crypt_verify(pass, hash, 256);
+    if (!strncmp(hash, "$6$", 3)) return sha2crypt_verify(pass, hash, 512);
+    return 0;
+}
+
 int auth_verify_password(const char *user, const char *pass)
 {
-    const char *h = user_hash(user);
-    if (h && *h && md5crypt_verify(pass, h)) return 1;
+    /* /etc/shadow is authoritative: the stock setup flow and SSH both use it. */
     const char *sh = shadow_hash(user);
-    if (sh && *sh && md5crypt_verify(pass, sh)) return 1;
-    return 0;
+    if (sh && verify_hash(pass, sh)) return 1;
+    const char *h = user_hash(user);
+    return verify_hash(pass, h);
 }
 
 int auth_set_password(const char *user, const char *pass, char *err, size_t errlen)
@@ -100,11 +110,18 @@ int auth_set_password(const char *user, const char *pass, char *err, size_t errl
         if (err) snprintf(err, errlen, "Password must be between 8 and 63 characters");
         return -1;
     }
-    char salt[9];
-    char *rnd = random_hex(4);
-    snprintf(salt, sizeof(salt), "%.8s", rnd);
+    /* Keep the crypt scheme the system already uses so SSH stays happy. */
+    const char *cur = shadow_hash(user);
+    int scheme = 512;
+    if (cur && !strncmp(cur, "$1$", 3)) scheme = 1;
+    else if (cur && !strncmp(cur, "$5$", 3)) scheme = 256;
+    char salt[17];
+    char *rnd = random_hex(8);
+    snprintf(salt, sizeof(salt), "%.16s", rnd);
     free(rnd);
-    char *hash = md5crypt(pass, salt);
+    char *hash;
+    if (scheme == 1) hash = md5crypt(pass, salt);
+    else hash = sha2crypt(pass, salt, scheme);
 
     int found = 0;
     for (int i = 0; i < g_nusers; i++) {
@@ -153,14 +170,36 @@ int auth_set_password(const char *user, const char *pass, char *err, size_t errl
 static void ensure_default_user(void)
 {
     users_load();
+    /* Import the real root hash from /etc/shadow. Never replace an existing
+       system password with the factory default. */
+    const char *root_sh = shadow_hash("root");
+    if (root_sh && root_sh[0] == '$') {
+        int found = 0;
+        for (int i = 0; i < g_nusers; i++) {
+            if (str_eq(g_users[i].user, "root")) {
+                if (!str_eq(g_users[i].hash, root_sh)) {
+                    snprintf(g_users[i].hash, sizeof(g_users[0].hash), "%s", root_sh);
+                    users_save();
+                }
+                found = 1;
+            }
+        }
+        if (!found && g_nusers < 16) {
+            snprintf(g_users[g_nusers].user, sizeof(g_users[0].user), "root");
+            snprintf(g_users[g_nusers].hash, sizeof(g_users[0].hash), "%s", root_sh);
+            g_nusers++;
+            users_save();
+        }
+        return;
+    }
     if (g_nusers > 0) return;
     const char *pw = getenv("MK7_INIT_PASSWORD");
     if (!pw || !*pw) pw = "hak5pineapple";
-    char salt[9];
-    char *rnd = random_hex(4);
-    snprintf(salt, sizeof(salt), "%.8s", rnd);
+    char salt[17];
+    char *rnd = random_hex(8);
+    snprintf(salt, sizeof(salt), "%.16s", rnd);
     free(rnd);
-    char *hash = md5crypt(pw, salt);
+    char *hash = sha2crypt(pw, salt, 512);
     snprintf(g_users[0].user, sizeof(g_users[0].user), "root");
     snprintf(g_users[0].hash, sizeof(g_users[0].hash), "%s", hash);
     g_nusers = 1;

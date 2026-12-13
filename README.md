@@ -11,7 +11,7 @@ above that line is reimplemented here.
 | --- | --- | --- |
 | Control plane | `/pineapple/pineapple`, 10.0 MB static Go | `mk7d`, ~1.2 MB static C |
 | PineAP engine | `pineapd`, 280 KB C++ | `pineapd` (same binary, `--pineapd`) |
-| Web UI | 1.8 MB Angular bundle | 30 KB vanilla HTML/CSS/JS |
+| Web UI | 1.8 MB Angular bundle | stock Angular UI (when present) or 30 KB original SPA at `/mk7oss/` |
 | Auth | HMAC-signed token + `AUTH_<id>` cookie | same wire format, own implementation |
 | Data | Bolt + SQLite | SQLite (public-domain amalgamation, compiled in) |
 | State | UCI + `/etc/pineapple` + `/root` | same paths and file formats |

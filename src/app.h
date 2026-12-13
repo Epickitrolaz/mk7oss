@@ -20,6 +20,7 @@ typedef struct {
     char secret[128];
     int  token_ttl;
     char ui_dir[PATH_MAX];
+    char alt_ui_dir[PATH_MAX];
     char state_dir[PATH_MAX];
     int  port;
     int  mock;            /* no privileged/hardware operations */

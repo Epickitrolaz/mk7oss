@@ -364,9 +364,10 @@ static void free_params(http_req *req)
     req->nparams = 0;
 }
 
-static void serve_static(http_req *req, http_res *res, const char *uidir)
+static void serve_static_rel(http_req *req, http_res *res, const char *uidir,
+                             const char *relpath)
 {
-    const char *rel = req->path;
+    const char *rel = relpath ? relpath : "";
     while (*rel == '/') rel++;
     char *clean = xstrdup(rel);
     /* reject traversal */
@@ -459,8 +460,20 @@ static void handle_conn(http_server *srv, int fd, const char *peer)
             handled = 1;
             break;
         }
-        if (!handled && srv->ui_dir && (req.path[0] == '/' && strncmp(req.path, "/api/", 5)))
-            serve_static(&req, &res, srv->ui_dir), handled = 1;
+        if (!handled && srv->ui_alt_dir && srv->ui_alt_prefix &&
+            str_startswith(req.path, srv->ui_alt_prefix)) {
+            serve_static_rel(&req, &res, srv->ui_alt_dir,
+                             req.path + strlen(srv->ui_alt_prefix));
+            handled = 1;
+        } else if (!handled && srv->ui_alt_dir && !strcmp(req.path, "/mk7oss")) {
+            http_add_header(&res, "Location: /mk7oss/");
+            http_send_text(&req, &res, 302, "");
+            handled = 1;
+        } else if (!handled && srv->ui_dir &&
+                   (req.path[0] == '/' && strncmp(req.path, "/api/", 5))) {
+            serve_static_rel(&req, &res, srv->ui_dir, req.path);
+            handled = 1;
+        }
         if (!handled)
             http_send_error(&req, &res, 404, "Not Found");
 

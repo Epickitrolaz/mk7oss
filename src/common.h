@@ -71,11 +71,14 @@ char *b64url_encode(const unsigned char *in, size_t n);
 unsigned char *b64url_decode(const char *s, size_t *outlen);
 void  sha1(const void *data, size_t n, unsigned char out[20]);
 void  sha256(const void *data, size_t n, unsigned char out[32]);
+void  sha512(const void *data, size_t n, unsigned char out[64]);
 void  hmac_sha256(const void *key, size_t klen, const void *data, size_t n,
                   unsigned char out[32]);
 void  md5(const void *data, size_t n, unsigned char out[16]);
 char *md5crypt(const char *password, const char *salt); /* "$1$salt$hash" */
 int   md5crypt_verify(const char *password, const char *hash);
+char *sha2crypt(const char *password, const char *salt_spec, int bits);
+int   sha2crypt_verify(const char *password, const char *hash, int bits);
 char *random_hex(size_t bytes);
 
 /* ---------- files ---------- */

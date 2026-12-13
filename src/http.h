@@ -61,6 +61,8 @@ typedef struct {
     http_route *routes;
     int nroutes;
     const char *ui_dir;
+    const char *ui_alt_dir;
+    const char *ui_alt_prefix;
     const char *listen_unix;
     int (*auth_hook)(http_req *req); /* optional: returns 1 when authenticated */
 } http_server;
