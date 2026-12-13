@@ -110,7 +110,15 @@ The original SPA was exercised in headless Chromium through Playwright:
 
 ![Recon page](screenshot-recon.png)
 
-## 6. Issues found and fixed during emulator testing
+## 6. Reboot persistence
+
+The replacement userspace was installed into the eMMC overlay, the stock
+`S99pineapple`/`S99pineapd` rc links removed and `S99mk7d`/`S98pineapd`
+enabled, then the guest was rebooted through the API. The device came back
+with `mk7d` serving `:1471` and the full suite passed again (**132/132**)
+without any manual step. SPI flash contents were unchanged.
+
+## 7. Issues found and fixed during emulator testing
 
 Testing on the real firmware base surfaced bugs that host tests could not:
 
@@ -132,7 +140,7 @@ Testing on the real firmware base surfaced bugs that host tests could not:
 * **CPU gauge**: the first `/proc/stat` sample reported 100%; it now returns
   0% until a baseline exists.
 
-## 7. Reproducing
+## 8. Reproducing
 
 ```sh
 # host
