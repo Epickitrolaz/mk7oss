@@ -88,8 +88,27 @@ for t in device.get("tools", []):
     t["sha256_ok"] = (not t.get("checksum")) or t["sha256"] == t["checksum"]
     tools.append(t)
 
+repos = ["pineapple-modules", "pineapple-community-packages", "mk7-docs", "libwifi"]
+os.makedirs(os.path.join(dest, "software"), exist_ok=True)
+repo_info = []
+for repo in repos:
+    try:
+        meta = get_json("https://api.github.com/repos/hak5/" + repo)
+        branch = meta.get("default_branch", "master")
+        url = f"https://codeload.github.com/hak5/{repo}/zip/refs/heads/{branch}"
+        zpath = os.path.join(dest, "software", repo + ".zip")
+        print("repo", repo, branch, flush=True)
+        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", zpath, url], check=True)
+        subprocess.run(["unzip", "-q", "-o", zpath, "-d", os.path.join(dest, "software", repo)],
+                       check=True)
+        repo_info.append({"repo": repo, "branch": branch, "file": zpath,
+                          "sha256": sha256(zpath)})
+    except Exception as e:
+        print("repo failed", repo, e, flush=True)
+
 index = {
     "source": BASE,
+    "software": repo_info,
     "firmwares": [d for d in done if d["file"].find("/firmwares/") >= 0],
     "recovery": [d for d in done if d["file"].find("/recovery/") >= 0],
     "tools": tools,

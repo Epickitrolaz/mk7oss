@@ -117,6 +117,7 @@ Empty collections are returned as JSON `null` where the stock server does so.
 
 | Method | Path | Notes |
 | --- | --- | --- |
+| POST | `/api/module/request` | `{module,action,...}` proxied to the module socket |
 | GET | `/api/modules` | array or `null` |
 | GET | `/api/modules/available` | 400 when offline |
 | PUT | `/api/modules/install` | online module install |

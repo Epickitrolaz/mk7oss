@@ -45,8 +45,11 @@ firmware image. It was developed and verified against the
   deauth, enterprise settings/certificates.
 * Full `/api/recon/*` surface: start/stop/status, scan list, paginated AP and
   client tables, summary aggregation, tag lookup, JSON download, delete.
-* Modules (`/pineapple/ui/modules`), package manager (opkg), notifications and
-  campaigns, including tar.gz sideloading and module favourites.
+* Modules (`/pineapple/ui/modules`): module discovery, tar.gz sideloading,
+  favourites, and a Python SDK bridge — modules are started automatically and
+  `/api/module/request` is proxied to their `/tmp/modules/<name>.sock`, so
+  stock Hak5 modules run unmodified. Package manager (opkg), notifications and
+  campaigns are included too.
 
 **PineAP engine (`pineapd`)**
 

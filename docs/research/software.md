@@ -83,6 +83,17 @@ Each firmware URL redirects to Google Cloud Storage and is checksummed
 them (≈750 MB). The images are uImage + squashfs, 21–25 MB each, and can be
 inspected with `binwalk`, `unsquashfs` and the emulator's flash builder.
 
+Hak5 also publishes the Mark VII source/software on GitHub:
+
+| Repository | Contents |
+| --- | --- |
+| `hak5/pineapple-modules` | official MK7 modules (Evil Portal, WpaSec, MTR, DenyIP, …) |
+| `hak5/pineapple-community-packages` | MK7 community opkg packages |
+| `hak5/mk7-docs` | developer/REST/Python SDK documentation |
+| `hak5/libwifi` | C 802.11 frame generation/parsing library |
+
+`tools/fetch-hak5.sh` downloads these into `software/` alongside the images.
+
 ## Boot chain
 
 ```
