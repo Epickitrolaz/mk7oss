@@ -9,10 +9,9 @@
 # Both builds compile the public-domain SQLite amalgamation in directly and
 # produce a single self-contained binary (static musl on the device).
 
-CROSS    ?= /var/opt/mk7oss-toolchain/mipsel-linux-musl-cross/bin/mipsel-linux-musl-
+CROSS    ?= /var/opt/mk7oss-toolchain/mipsel-linux-muslsf-cross/bin/mipsel-linux-muslsf-
 CC_HOST  ?= cc
 BUILD    := build
-SYSROOT  ?= /var/roothome/.t3/projects/mk7emu/build/rootfs-dev
 
 SRC := src/util.c src/json.c src/uci.c src/http.c src/auth.c src/store.c \
        src/sysutil.c src/wifi.c src/recon.c src/pineap.c src/pineapd.c \
@@ -40,7 +39,7 @@ $(BUILD)/mk7d: $(SRC) $(HDRS) vendor/sqlite3.c vendor/sqlite3.h
 device: $(BUILD)/mk7d.mips
 
 $(BUILD)/mk7d.mips: $(SRC) $(HDRS) vendor/sqlite3.c vendor/sqlite3.h
-	$(CROSS)gcc $(DEFS) $(WARN) $(OPT) -static -no-pie \
+	$(CROSS)gcc $(DEFS) $(WARN) $(OPT) -static -no-pie -march=mips32r2 \
 		-Ivendor $(SQLITE_FLAGS) \
 		-o $@ $(SRC) vendor/sqlite3.c -lpthread -lm
 	$(CROSS)strip $@ 2>/dev/null || true
