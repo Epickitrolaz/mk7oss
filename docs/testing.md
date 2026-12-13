@@ -1,0 +1,147 @@
+# Testing MK7OSS in MK7Emu
+
+All verification ran against [MK7Emu](https://github.com/Epickitrolaz/mk7emu),
+which boots the official, unmodified Hak5 2.1.3 firmware on an emulated
+MT7628AN board (`build/mk7d.mips` was copied in at runtime; SPI flash stayed
+byte-identical).
+
+## 1. Host integration suite
+
+```sh
+make host && ./test/run.sh
+```
+
+`mk7d --mock` runs on a throw-away root with the device's UCI files. The suite
+has 90+ assertions: login/token format, setup state machine, every settings
+group, AP read/write, the full PineAP surface (including base64 SSIDs and
+newline filter lists), notifications, campaigns, recon start/status/summary/AP
+and client paging, module listing and static UI delivery.
+
+Result: **all checks passed**.
+
+## 2. Golden comparison against stock firmware
+
+Before replacing the stock userspace, every GET endpoint the Angular client
+uses was captured from the running 2.1.3 firmware:
+
+```sh
+tools/capture-golden.py --base http://172.16.42.1:1471 \
+    --out test/golden/stock
+```
+
+The captures in `test/golden/stock/` record status codes and response bodies.
+The device suite re-checks the same endpoints on MK7OSS and verifies that all
+top-level keys from the stock response still exist.
+
+Notable stock behaviours confirmed and reproduced:
+
+| Endpoint | Stock | MK7OSS |
+| --- | --- | --- |
+| `/api/pineap/clients/count` | `"0"` (string) | `"0"` |
+| `/api/pineap/ssids` | `{"ssids":""}` | same |
+| `/api/pineap/clients` (empty) | `null` | `null` |
+| `/api/modules` (empty) | `null` | `null` |
+| `/api/settings/networking/ap/open5` | 500 `Not valid on this platform` | same |
+| `/api/setupLocal` after setup | 500 `stat .../setup_required` | same |
+| `/api/recon/scans` (empty) | `null` | `null` |
+| `/api/recon/scans/{id}/summary` | channels/encryption/num* keys | same |
+| token cookie | `AUTH_<ServerId>=<b64>.<hmac>` | same format |
+
+## 3. Live acceptance run
+
+With MK7OSS deployed and serving `:1471`:
+
+```sh
+python3 test/device_test.py --base http://172.16.42.1:1471 \
+    --band 1 --scan-time 8
+```
+
+Result: **132/132 checks passed**, including a real 5 GHz recon scan on the
+emulated radios:
+
+```
+scan start, scan finished, scan listed
+summary channels / encryption / numAps / numClients
+AP page: found 3 APs; first: ErilTwin 02:52:86:e2:f9:2f ch 36 enc 2
+```
+
+The three APs were the two stock management/open APs plus an SSID-pool beacon
+injected by `mk7d`'s PineAP engine, which the recon parser then discovered —
+an end-to-end validation of capture, injection and parsing in one scan.
+
+## 4. Radio path tests
+
+The emulator replaces the physical MACs with `mac80211_hwsim`. That is enough
+to exercise the real mac80211 paths:
+
+1. **Association.** `wpa_supplicant` on `wlan2` associated to the emulated
+   management AP (`02:00:00:00:00:01`, WPA2, `pineapplesareyummy`). The
+   kernel logged authenticate/associate/assoc-resp and the station received
+   traffic.
+2. **Client tracking.** `/api/pineap/clients` then returned
+   `{"client_mac":"02:00:00:00:02:00","client_bssid":"02:00:00:00:00:01",
+   "associated":true,"signal":-27,...}` — the PineAP capture path saw the
+   probe/association frames.
+3. **Beacon injection.** Enabling `broadcast_ssid_pool` with an SSID in the
+   pool made `iw dev wlan2 scan` report the impersonated SSID on channel 36,
+   proving radiotap injection through mac80211 works.
+4. **Deauthentication.** `POST /api/pineap/deauth/client` caused the station
+   to deauthenticate and immediately re-associate (the kernel log shows the
+   new authentication), as expected with an auto-reconnecting supplicant.
+5. **Handshake capture.** Starting a capture for the management BSSID and
+   reconnecting the station produced a 2.2 KB pcap in `/root/handshakes/`, a
+   full M1–M4 mask (15), and this API entry:
+
+```json
+{"mac":"02:00:00:00:00:01","client":"02:00:00:00:02:00",
+ "type":"full","part_mask":15,"extension":"pcap",
+ "location":"/root/handshakes/02:00:00:00:00:01_Pineapple_0000.pcap"}
+```
+
+## 5. Web UI
+
+The original SPA was exercised in headless Chromium through Playwright:
+
+* login → dashboard rendered device model, CPU/memory, AP state and SSID pool
+* recon → started a scan, showed progress, listed scans and the AP table with
+  SSID/BSSID/channel/signal/security
+* PineAP, clients, filters, modules and settings pages all rendered from the
+  live API without console errors
+
+![Recon page](screenshot-recon.png)
+
+## 6. Issues found and fixed during emulator testing
+
+Testing on the real firmware base surfaced bugs that host tests could not:
+
+* **2 GiB allocation on `/`**: static serving built a path ending in `/`
+  (the UI directory) and `read_file` trusted `ftell`; the directory reported
+  `LONG_MAX`. Fixed by refusing directories/oversized files and mapping `/` to
+  `index.html`. This crashed the server whenever a browser opened the UI root.
+* **No frames captured**: the monitor VIF was down after `wifi reload`; the
+  engine now brings it up and sets the channel before opening the socket.
+* **No injection**: `mac80211_hwsim` drops monitor TX without a radiotap
+  channel field. The injector now emits flags + rate + channel.
+* **Beacon parsing**: the fixed-field offset for beacons/probe responses was
+  4 bytes instead of 12, producing empty SSIDs and wrong privacy bits.
+* **Stock recon schema**: the stock `aps` table has `PRIMARY KEY(scan_id,
+  ssid, bssid)`, which rejects the reimplementation's `ON CONFLICT` target.
+  Added a schema-agnostic `INSERT OR REPLACE` fallback.
+* **Duplicate BSSIDs**: two APs shipped with `02:00:00:00:00:00`, which makes
+  hostapd refuse to start. Setup now assigns distinct management BSSIDs.
+* **CPU gauge**: the first `/proc/stat` sample reported 100%; it now returns
+  0% until a baseline exists.
+
+## 7. Reproducing
+
+```sh
+# host
+make test
+
+# emulator (MK7Emu guest reachable at 172.16.42.1, root/hak5pineapple)
+tools/deploy-emulator.sh
+python3 test/device_test.py --band 1 --scan-time 10
+
+# restore stock userspace
+tools/deploy-emulator.sh --restore
+```

@@ -1,0 +1,18 @@
+{
+ "body": "{\"karmaNetwork\":\"off\",\"openVisible\":true,\"wpaEnabled\":false,\"enterpriseEnabled\":false,\"ssidFilterMode\":\"deny\",\"clientFilterMode\":\"deny\",\"ssidFilterLen\":0,\"clientFilterLen\":0}\r\n",
+ "capturedAt": 1797187691,
+ "contentType": "text/json",
+ "json": {
+  "clientFilterLen": 0,
+  "clientFilterMode": "deny",
+  "enterpriseEnabled": false,
+  "karmaNetwork": "off",
+  "openVisible": true,
+  "ssidFilterLen": 0,
+  "ssidFilterMode": "deny",
+  "wpaEnabled": false
+ },
+ "method": "GET",
+ "path": "/api/pineap/summary",
+ "status": 200
+}

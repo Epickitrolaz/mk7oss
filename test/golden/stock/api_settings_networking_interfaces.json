@@ -1,0 +1,119 @@
+{
+ "body": "[{\"index\":1,\"mtu\":65536,\"name\":\"lo\",\"hardwareaddr\":\"\",\"flags\":[\"up\",\"loopback\"],\"addrs\":[{\"addr\":\"127.0.0.1/8\"},{\"addr\":\"::1/128\"}]},{\"index\":2,\"mtu\":1500,\"name\":\"eth0\",\"hardwareaddr\":\"02:0b:ad:ca:fe:01\",\"flags\":[\"up\",\"broadcast\",\"multicast\"],\"addrs\":[]},{\"index\":6,\"mtu\":1500,\"name\":\"hwsim0\",\"hardwareaddr\":\"12:00:00:00:00:00\",\"flags\":[\"broadcast\",\"multicast\"],\"addrs\":[]},{\"index\":7,\"mtu\":1500,\"name\":\"br-lan\",\"hardwareaddr\":\"02:0b:ad:ca:fe:01\",\"flags\":[\"up\",\"broadcast\",\"multicast\"],\"addrs\":[{\"addr\":\"172.16.42.1/24\"},{\"addr\":\"fd10:beed:8509::1/60\"},{\"addr\":\"fe80::b:adff:feca:fe01/64\"}]},{\"index\":15,\"mtu\":1500,\"name\":\"wlan2\",\"hardwareaddr\":\"02:00:00:00:02:00\",\"flags\":[\"up\",\"broadcast\",\"multicast\"],\"addrs\":[]},{\"index\":16,\"mtu\":1500,\"name\":\"wlan1\",\"hardwareaddr\":\"02:00:00:00:01:00\",\"flags\":[\"broadcast\",\"multicast\"],\"addrs\":[]},{\"index\":18,\"mtu\":1500,\"name\":\"wlan1mon\",\"hardwareaddr\":\"02:00:00:00:01:00\",\"flags\":[\"up\",\"broadcast\",\"multicast\"],\"addrs\":[]},{\"index\":19,\"mtu\":1500,\"name\":\"wlan0\",\"hardwareaddr\":\"02:00:00:00:00:00\",\"flags\":[\"broadcast\",\"multicast\"],\"addrs\":[]}]\r\n",
+ "capturedAt": 1797187701,
+ "contentType": "text/json",
+ "json": [
+  {
+   "addrs": [
+    {
+     "addr": "127.0.0.1/8"
+    },
+    {
+     "addr": "::1/128"
+    }
+   ],
+   "flags": [
+    "up",
+    "loopback"
+   ],
+   "hardwareaddr": "",
+   "index": 1,
+   "mtu": 65536,
+   "name": "lo"
+  },
+  {
+   "addrs": [],
+   "flags": [
+    "up",
+    "broadcast",
+    "multicast"
+   ],
+   "hardwareaddr": "02:0b:ad:ca:fe:01",
+   "index": 2,
+   "mtu": 1500,
+   "name": "eth0"
+  },
+  {
+   "addrs": [],
+   "flags": [
+    "broadcast",
+    "multicast"
+   ],
+   "hardwareaddr": "12:00:00:00:00:00",
+   "index": 6,
+   "mtu": 1500,
+   "name": "hwsim0"
+  },
+  {
+   "addrs": [
+    {
+     "addr": "172.16.42.1/24"
+    },
+    {
+     "addr": "fd10:beed:8509::1/60"
+    },
+    {
+     "addr": "fe80::b:adff:feca:fe01/64"
+    }
+   ],
+   "flags": [
+    "up",
+    "broadcast",
+    "multicast"
+   ],
+   "hardwareaddr": "02:0b:ad:ca:fe:01",
+   "index": 7,
+   "mtu": 1500,
+   "name": "br-lan"
+  },
+  {
+   "addrs": [],
+   "flags": [
+    "up",
+    "broadcast",
+    "multicast"
+   ],
+   "hardwareaddr": "02:00:00:00:02:00",
+   "index": 15,
+   "mtu": 1500,
+   "name": "wlan2"
+  },
+  {
+   "addrs": [],
+   "flags": [
+    "broadcast",
+    "multicast"
+   ],
+   "hardwareaddr": "02:00:00:00:01:00",
+   "index": 16,
+   "mtu": 1500,
+   "name": "wlan1"
+  },
+  {
+   "addrs": [],
+   "flags": [
+    "up",
+    "broadcast",
+    "multicast"
+   ],
+   "hardwareaddr": "02:00:00:00:01:00",
+   "index": 18,
+   "mtu": 1500,
+   "name": "wlan1mon"
+  },
+  {
+   "addrs": [],
+   "flags": [
+    "broadcast",
+    "multicast"
+   ],
+   "hardwareaddr": "02:00:00:00:00:00",
+   "index": 19,
+   "mtu": 1500,
+   "name": "wlan0"
+  }
+ ],
+ "method": "GET",
+ "path": "/api/settings/networking/interfaces",
+ "status": 200
+}

@@ -1,0 +1,17 @@
+{
+ "body": "{\"interfaces\":[\"wlan2\"],\"interface\":\"\",\"connected\":false,\"ssid\":\"\",\"ip\":\"172.16.42.1\\n127.0.0.1\\n\"}\r\n",
+ "capturedAt": 1797187700,
+ "contentType": "text/json",
+ "json": {
+  "connected": false,
+  "interface": "",
+  "interfaces": [
+   "wlan2"
+  ],
+  "ip": "172.16.42.1\n127.0.0.1\n",
+  "ssid": ""
+ },
+ "method": "GET",
+ "path": "/api/settings/networking/clientmode/status",
+ "status": 200
+}

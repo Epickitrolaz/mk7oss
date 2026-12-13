@@ -1,0 +1,12 @@
+{
+ "body": "{\"enrolled\":false,\"tunneled\":false}\r\n",
+ "capturedAt": 1797187696,
+ "contentType": "text/json",
+ "json": {
+  "enrolled": false,
+  "tunneled": false
+ },
+ "method": "GET",
+ "path": "/api/settings/cloudc2/config",
+ "status": 200
+}

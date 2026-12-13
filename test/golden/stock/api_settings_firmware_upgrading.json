@@ -1,0 +1,13 @@
+{
+ "body": "{\"upgrading\":false,\"upgradeError\":false,\"upgradeStatus\":\"\"}\r\n",
+ "capturedAt": 1797187697,
+ "contentType": "text/json",
+ "json": {
+  "upgradeError": false,
+  "upgradeStatus": "",
+  "upgrading": false
+ },
+ "method": "GET",
+ "path": "/api/settings/firmware/upgrading",
+ "status": 200
+}

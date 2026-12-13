@@ -1,0 +1,12 @@
+{
+ "body": "{\"completed\":false,\"output\":\"\"}\r\n",
+ "capturedAt": 1797187697,
+ "contentType": "text/json",
+ "json": {
+  "completed": false,
+  "output": ""
+ },
+ "method": "GET",
+ "path": "/api/settings/diagnostics/status",
+ "status": 200
+}

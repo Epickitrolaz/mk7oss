@@ -1,0 +1,17 @@
+{
+ "body": "{\"interfaces\":[{\"interface\":\"wlan1mon\",\"band\":2,\"name\":\"Internal\"}]}\r\n",
+ "capturedAt": 1797187701,
+ "contentType": "text/json",
+ "json": {
+  "interfaces": [
+   {
+    "band": 2,
+    "interface": "wlan1mon",
+    "name": "Internal"
+   }
+  ]
+ },
+ "method": "GET",
+ "path": "/api/settings/networking/recon/interfaces",
+ "status": 200
+}

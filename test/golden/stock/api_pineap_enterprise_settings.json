@@ -1,0 +1,16 @@
+{
+ "body": "{\"enabled\":false,\"associations\":false,\"ssid\":\"PineAP_Enterprise\",\"bssid\":\"00:11:22:33:44:55\",\"type\":\"wpa2+ccmp\",\"downgrade\":\"DISABLED\"}\r\n",
+ "capturedAt": 1797187694,
+ "contentType": "text/json",
+ "json": {
+  "associations": false,
+  "bssid": "00:11:22:33:44:55",
+  "downgrade": "DISABLED",
+  "enabled": false,
+  "ssid": "PineAP_Enterprise",
+  "type": "wpa2+ccmp"
+ },
+ "method": "GET",
+ "path": "/api/pineap/enterprise/settings",
+ "status": 200
+}

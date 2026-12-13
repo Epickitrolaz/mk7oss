@@ -1,0 +1,11 @@
+{
+ "body": "{\"mode\":\"deny\"}\r\n",
+ "capturedAt": 1797187694,
+ "contentType": "text/json",
+ "json": {
+  "mode": "deny"
+ },
+ "method": "GET",
+ "path": "/api/pineap/filters/ssid/mode",
+ "status": 200
+}

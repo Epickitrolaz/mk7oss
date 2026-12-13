@@ -1,0 +1,11 @@
+{
+ "body": "{\"routes\":\"Kernel IP routing table\\nDestination     Gateway         Genmask         Flags Metric Ref    Use Iface\\ndefault         172.16.42.42    0.0.0.0         UG    4096   0        0 br-lan\\n172.16.42.0     *               255.255.255.0   U     0      0        0 br-lan\\n\"}\r\n",
+ "capturedAt": 1797187702,
+ "contentType": "text/json",
+ "json": {
+  "routes": "Kernel IP routing table\nDestination     Gateway         Genmask         Flags Metric Ref    Use Iface\ndefault         172.16.42.42    0.0.0.0         UG    4096   0        0 br-lan\n172.16.42.0     *               255.255.255.0   U     0      0        0 br-lan\n"
+ },
+ "method": "GET",
+ "path": "/api/settings/networking/routes",
+ "status": 200
+}

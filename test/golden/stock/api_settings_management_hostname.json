@@ -1,0 +1,11 @@
+{
+ "body": "{\"hostname\":\"mk7\"}\r\n",
+ "capturedAt": 1797187698,
+ "contentType": "text/json",
+ "json": {
+  "hostname": "mk7"
+ },
+ "method": "GET",
+ "path": "/api/settings/management/hostname",
+ "status": 200
+}

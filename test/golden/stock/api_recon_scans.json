@@ -1,0 +1,9 @@
+{
+ "body": "null\r\n",
+ "capturedAt": 1797187696,
+ "contentType": "text/json",
+ "json": null,
+ "method": "GET",
+ "path": "/api/recon/scans",
+ "status": 200
+}

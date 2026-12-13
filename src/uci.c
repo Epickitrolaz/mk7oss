@@ -1,0 +1,398 @@
+/* uci.c - tiny UCI config reader/writer
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
+#include "uci.h"
+#include "common.h"
+
+#include <ctype.h>
+
+static uci_section *sec_new(const char *type, const char *name)
+{
+    uci_section *s = xcalloc(1, sizeof(*s));
+    s->type = xstrdup(type);
+    s->name = name ? xstrdup(name) : NULL;
+    s->anonymous = name == NULL;
+    return s;
+}
+
+static void sec_set(uci_section *s, const char *k, const char *v)
+{
+    for (size_t i = 0; i < s->nopt; i++) {
+        if (str_eq(s->optk[i], k)) {
+            free(s->optv[i]);
+            s->optv[i] = xstrdup(v);
+            return;
+        }
+    }
+    if (s->nopt == s->capopt) {
+        s->capopt = s->capopt ? s->capopt * 2 : 6;
+        s->optk = xrealloc(s->optk, sizeof(char *) * s->capopt);
+        s->optv = xrealloc(s->optv, sizeof(char *) * s->capopt);
+    }
+    s->optk[s->nopt] = xstrdup(k);
+    s->optv[s->nopt] = xstrdup(v);
+    s->nopt++;
+}
+
+static void sec_del(uci_section *s, const char *k)
+{
+    for (size_t i = 0; i < s->nopt; i++) {
+        if (str_eq(s->optk[i], k)) {
+            free(s->optk[i]);
+            free(s->optv[i]);
+            memmove(&s->optk[i], &s->optk[i+1], sizeof(char *) * (s->nopt - i - 1));
+            memmove(&s->optv[i], &s->optv[i+1], sizeof(char *) * (s->nopt - i - 1));
+            s->nopt--;
+            return;
+        }
+    }
+}
+
+static char *unquote(const char *s)
+{
+    size_t n = strlen(s);
+    char *o = xmalloc(n + 1), *w = o;
+    int q = 0;
+    for (size_t i = 0; i < n; i++) {
+        char c = s[i];
+        if (!q && (c == '\'' || c == '"')) { q = c; continue; }
+        if (q && c == q) { q = 0; continue; }
+        if (!q && c == '#') break;
+        *w++ = c;
+    }
+    while (w > o && isspace((unsigned char)w[-1])) w--;
+    *w = 0;
+    return o;
+}
+
+uci_package *uci_load(const char *name)
+{
+    uci_package *p = xcalloc(1, sizeof(*p));
+    p->name = xstrdup(name);
+    char *rel = xasprintf("/etc/config/%s", name);
+    char *path = xstrdup(rooted(rel));
+    free(rel);
+    size_t len = 0;
+    char *data = read_file(path, &len);
+    free(path);
+    if (!data) return p;
+    char **lines = NULL;
+    int nl = str_split(data, '\n', &lines, 0);
+    uci_section *cur = NULL;
+    for (int i = 0; i < nl; i++) {
+        char *line = str_trim(lines[i]);
+        if (!*line || *line == '#') continue;
+        char *kw = line;
+        char *rest = line;
+        while (*rest && !isspace((unsigned char)*rest)) rest++;
+        if (*rest) { *rest++ = 0; rest = str_trim(rest); }
+        if (!strcmp(kw, "config")) {
+            char type[128] = "", sname[128] = "";
+            char *q = rest;
+            while (*q && !isspace((unsigned char)*q)) q++;
+            size_t tl = (size_t)(q - rest);
+            if (tl >= sizeof(type)) tl = sizeof(type) - 1;
+            memcpy(type, rest, tl); type[tl] = 0;
+            char *uq = unquote(type);
+            snprintf(type, sizeof(type), "%s", uq);
+            free(uq);
+            while (*q && isspace((unsigned char)*q)) q++;
+            char *uq2 = unquote(q);
+            snprintf(sname, sizeof(sname), "%s", uq2);
+            free(uq2);
+            cur = sec_new(type, *sname ? sname : NULL);
+            cur->next = p->sections;
+            p->sections = cur;
+        } else if (!strcmp(kw, "option") || !strcmp(kw, "list")) {
+            if (!cur) continue;
+            char key[128] = "";
+            char *q = rest;
+            while (*q && !isspace((unsigned char)*q)) q++;
+            size_t kl = (size_t)(q - rest);
+            if (kl >= sizeof(key)) kl = sizeof(key) - 1;
+            memcpy(key, rest, kl); key[kl] = 0;
+            char *uq = unquote(key);
+            snprintf(key, sizeof(key), "%s", uq);
+            free(uq);
+            while (*q && isspace((unsigned char)*q)) q++;
+            char *val = unquote(q);
+            if (!strcmp(kw, "list")) {
+                /* store multiple list values joined by newline for simplicity */
+                const char *old = NULL;
+                for (size_t k = 0; k < cur->nopt; k++)
+                    if (str_eq(cur->optk[k], key)) old = cur->optv[k];
+                if (old) {
+                    char *nv = xasprintf("%s\n%s", old, val);
+                    sec_set(cur, key, nv);
+                    free(nv);
+                } else sec_set(cur, key, val);
+            } else {
+                sec_set(cur, key, val);
+            }
+            free(val);
+        }
+    }
+    str_freev(lines, nl);
+    free(data);
+    return p;
+}
+
+static void emit_q(buf_t *b, const char *v)
+{
+    buf_addc(b, '\'');
+    for (const char *p = v ? v : ""; *p; p++) {
+        if (*p == '\'') buf_adds(b, "'\\''");
+        else buf_addc(b, *p);
+    }
+    buf_addc(b, '\'');
+}
+
+void uci_save(uci_package *p)
+{
+    if (!p || !p->dirty) return;
+    buf_t b; buf_init(&b);
+    buf_printf(&b, "# Generated by mk7oss\n\n");
+    /* preserve file order: our list is reversed, so reverse again */
+    uci_section *rev = NULL;
+    for (uci_section *s = p->sections; s; s = s->next) {
+        uci_section *cp = sec_new(s->type, s->name);
+        for (size_t i = 0; i < s->nopt; i++) sec_set(cp, s->optk[i], s->optv[i]);
+        cp->next = rev; rev = cp;
+    }
+    for (uci_section *s = rev; s; s = s->next) {
+        buf_printf(&b, "config %s", s->type);
+        if (s->name) { buf_addc(&b, ' '); emit_q(&b, s->name); }
+        buf_addc(&b, '\n');
+        for (size_t i = 0; i < s->nopt; i++) {
+            const char *val = s->optv[i];
+            if (strchr(val, '\n')) {
+                char **vals = NULL;
+                int nv = str_split(val, '\n', &vals, 0);
+                for (int k = 0; k < nv; k++) {
+                    buf_printf(&b, "\tlist %s ", s->optk[i]);
+                    emit_q(&b, vals[k]);
+                    buf_addc(&b, '\n');
+                }
+                str_freev(vals, nv);
+            } else {
+                buf_printf(&b, "\toption %s ", s->optk[i]);
+                emit_q(&b, val);
+                buf_addc(&b, '\n');
+            }
+        }
+        buf_addc(&b, '\n');
+    }
+    char *rel = xasprintf("/etc/config/%s", p->name);
+    char *path = xstrdup(rooted(rel));
+    free(rel);
+    mkdir_p(rooted("/etc/config"), 0755);
+    write_file(path, b.data, b.len);
+    free(path);
+    buf_free(&b);
+    /* free reversal */
+    while (rev) {
+        uci_section *n = rev->next;
+        for (size_t i = 0; i < rev->nopt; i++) { free(rev->optk[i]); free(rev->optv[i]); }
+        free(rev->optk); free(rev->optv); free(rev->type); free(rev->name); free(rev);
+        rev = n;
+    }
+    p->dirty = 0;
+}
+
+void uci_free(uci_package *p)
+{
+    if (!p) return;
+    uci_section *s = p->sections;
+    while (s) {
+        uci_section *n = s->next;
+        for (size_t i = 0; i < s->nopt; i++) { free(s->optk[i]); free(s->optv[i]); }
+        free(s->optk); free(s->optv); free(s->type); free(s->name); free(s);
+        s = n;
+    }
+    free(p->name);
+    free(p);
+}
+
+/* find by name, or by type[index] / type[section-name] */
+uci_section *uci_nth(uci_package *p, const char *type, int idx)
+{
+    int i = 0;
+    for (uci_section *s = p->sections; s; s = s->next) {
+        if (str_eq(s->type, type)) {
+            if (i == idx) return s;
+            i++;
+        }
+    }
+    return NULL;
+}
+
+uci_section *uci_find(uci_package *p, const char *sect)
+{
+    if (!p || !sect) return NULL;
+    for (uci_section *s = p->sections; s; s = s->next)
+        if (s->name && str_eq(s->name, sect)) return s;
+    const char *br = strchr(sect, '[');
+    if (br) {
+        size_t tl = (size_t)(br - sect);
+        char type[128];
+        if (tl >= sizeof(type)) return NULL;
+        memcpy(type, sect, tl); type[tl] = 0;
+        const char *tp = type[0] == '@' ? type + 1 : type;
+        const char *inner = br + 1;
+        char *end = NULL;
+        long idx = strtol(inner, &end, 10);
+        if (end && *end == ']') return uci_nth(p, tp, (int)idx);
+        /* type[name] */
+        size_t nl = strlen(inner);
+        if (nl && inner[nl-1] == ']') {
+            char nm[128];
+            size_t l = nl - 1 < sizeof(nm) - 1 ? nl - 1 : sizeof(nm) - 1;
+            memcpy(nm, inner, l); nm[l] = 0;
+            for (uci_section *s = p->sections; s; s = s->next)
+                if (str_eq(s->type, tp) && s->name && str_eq(s->name, nm)) return s;
+            /* anonymous section may still match its type */
+            for (uci_section *s = p->sections; s; s = s->next)
+                if (str_eq(s->type, tp) && s->name && str_eq(s->name, nm)) return s;
+        }
+    }
+    /* anonymous single section addressed by type */
+    return uci_nth(p, sect, 0);
+}
+
+uci_section *uci_add(uci_package *p, const char *type, const char *name)
+{
+    uci_section *s = sec_new(type, name);
+    s->next = p->sections;
+    p->sections = s;
+    p->dirty = 1;
+    return s;
+}
+
+void uci_del(uci_package *p, uci_section *s)
+{
+    if (!p || !s) return;
+    uci_section **pp = &p->sections;
+    while (*pp) {
+        if (*pp == s) {
+            *pp = s->next;
+            for (size_t i = 0; i < s->nopt; i++) { free(s->optk[i]); free(s->optv[i]); }
+            free(s->optk); free(s->optv); free(s->type); free(s->name); free(s);
+            p->dirty = 1;
+            return;
+        }
+        pp = &(*pp)->next;
+    }
+}
+
+const char *uci_get(uci_package *p, const char *sect, const char *opt)
+{
+    uci_section *s = uci_find(p, sect);
+    if (!s) return NULL;
+    for (size_t i = 0; i < s->nopt; i++)
+        if (str_eq(s->optk[i], opt)) return s->optv[i];
+    return NULL;
+}
+
+const char *uci_sec_get(uci_section *s, const char *opt)
+{
+    if (!s) return NULL;
+    for (size_t i = 0; i < s->nopt; i++)
+        if (str_eq(s->optk[i], opt)) return s->optv[i];
+    return NULL;
+}
+
+void uci_sec_set(uci_section *s, const char *opt, const char *val)
+{
+    if (s) sec_set(s, opt, val ? val : "");
+}
+
+void uci_sec_setb(uci_section *s, const char *opt, int val)
+{
+    if (s) sec_set(s, opt, val ? "1" : "0");
+}
+
+void uci_sec_seti(uci_section *s, const char *opt, long val)
+{
+    char b[32];
+    snprintf(b, sizeof b, "%ld", val);
+    if (s) sec_set(s, opt, b);
+}
+
+int uci_getb(uci_package *p, const char *sect, const char *opt, int def)
+{
+    const char *v = uci_get(p, sect, opt);
+    if (!v) return def;
+    return str_ieq(v, "1") || str_ieq(v, "true") || str_ieq(v, "on") ||
+           str_ieq(v, "yes") || str_ieq(v, "enabled");
+}
+long uci_geti(uci_package *p, const char *sect, const char *opt, long def)
+{
+    const char *v = uci_get(p, sect, opt);
+    return v ? strtol(v, NULL, 10) : def;
+}
+
+void uci_set(uci_package *p, const char *sect, const char *opt, const char *val)
+{
+    uci_section *s = uci_find(p, sect);
+    if (!s) {
+        const char *br = strchr(sect, '[');
+        char type[128];
+        size_t tl = br ? (size_t)(br - sect) : strlen(sect);
+        if (tl >= sizeof(type)) return;
+        memcpy(type, sect, tl); type[tl] = 0;
+        const char *tp = type[0] == '@' ? type + 1 : type;
+        s = uci_add(p, tp, NULL);
+    }
+    sec_set(s, opt, val ? val : "");
+    p->dirty = 1;
+}
+void uci_setb(uci_package *p, const char *sect, const char *opt, int val)
+{
+    uci_set(p, sect, opt, val ? "1" : "0");
+}
+void uci_seti(uci_package *p, const char *sect, const char *opt, long val)
+{
+    char b[32]; snprintf(b, sizeof b, "%ld", val);
+    uci_set(p, sect, opt, b);
+}
+
+void uci_unset(uci_package *p, const char *sect, const char *opt)
+{
+    uci_section *s = uci_find(p, sect);
+    if (s) { sec_del(s, opt); p->dirty = 1; }
+}
+
+int uci_count(uci_package *p, const char *type)
+{
+    int n = 0;
+    for (uci_section *s = p->sections; s; s = s->next)
+        if (str_eq(s->type, type)) n++;
+    return n;
+}
+
+char *uci_get_conf(const char *conf, const char *sect, const char *opt)
+{
+    uci_package *p = uci_load(conf);
+    const char *v = uci_get(p, sect, opt);
+    char *r = xstrdup(v ? v : "");
+    uci_free(p);
+    return r;
+}
+
+int uci_set_conf(const char *conf, const char *sect, const char *opt, const char *val)
+{
+    uci_package *p = uci_load(conf);
+    uci_set(p, sect, opt, val);
+    uci_save(p);
+    uci_free(p);
+    return 0;
+}
+
+int uci_commit_conf(const char *conf)
+{
+    uci_package *p = uci_load(conf);
+    p->dirty = 1;
+    uci_save(p);
+    uci_free(p);
+    return 0;
+}

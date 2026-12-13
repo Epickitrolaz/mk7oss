@@ -1,0 +1,18 @@
+{
+ "body": "{\"captureRunning\":false,\"scanRunning\":false,\"continuous\":false,\"scanPercent\":0,\"scanID\":0,\"scanDuration\":0,\"band\":0,\"autoHandshake\":false}\r\n",
+ "capturedAt": 1797187695,
+ "contentType": "text/json",
+ "json": {
+  "autoHandshake": false,
+  "band": 0,
+  "captureRunning": false,
+  "continuous": false,
+  "scanDuration": 0,
+  "scanID": 0,
+  "scanPercent": 0,
+  "scanRunning": false
+ },
+ "method": "GET",
+ "path": "/api/recon/status",
+ "status": 200
+}

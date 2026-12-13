@@ -1,0 +1,9 @@
+{
+ "body": "null\r\n",
+ "capturedAt": 1797187689,
+ "contentType": "text/json",
+ "json": null,
+ "method": "GET",
+ "path": "/api/pineap/clients",
+ "status": 200
+}

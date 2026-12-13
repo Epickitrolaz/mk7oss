@@ -1,0 +1,11 @@
+{
+ "body": "{\"enabled\":true}\r\n",
+ "capturedAt": 1797187701,
+ "contentType": "text/json",
+ "json": {
+  "enabled": true
+ },
+ "method": "GET",
+ "path": "/api/settings/networking/egress",
+ "status": 200
+}

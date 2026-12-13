@@ -1,0 +1,8 @@
+{
+ "body": "404 page not found\n",
+ "capturedAt": 1797187624,
+ "contentType": "text/plain; charset=utf-8",
+ "method": "GET",
+ "path": "/api/logging/pineap",
+ "status": 404
+}

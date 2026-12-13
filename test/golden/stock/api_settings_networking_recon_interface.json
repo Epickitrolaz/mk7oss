@@ -1,0 +1,11 @@
+{
+ "body": "{\"interface\":\"wlan1mon\"}\r\n",
+ "capturedAt": 1797187701,
+ "contentType": "text/json",
+ "json": {
+  "interface": "wlan1mon"
+ },
+ "method": "GET",
+ "path": "/api/settings/networking/recon/interface",
+ "status": 200
+}

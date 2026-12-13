@@ -1,0 +1,16 @@
+{
+ "body": "{\"ssid\":\"Pineapple_Open\",\"bssid\":\"02:00:00:00:00:00\",\"country\":\"US\",\"channel\":36,\"hidden\":false,\"enabled\":true}\r\n",
+ "capturedAt": 1797187699,
+ "contentType": "text/json",
+ "json": {
+  "bssid": "02:00:00:00:00:00",
+  "channel": 36,
+  "country": "US",
+  "enabled": true,
+  "hidden": false,
+  "ssid": "Pineapple_Open"
+ },
+ "method": "GET",
+ "path": "/api/settings/networking/ap/open",
+ "status": 200
+}

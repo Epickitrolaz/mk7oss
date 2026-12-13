@@ -1,0 +1,8 @@
+{
+ "body": "{\"error\":\"Not valid on this platform\"}\n",
+ "capturedAt": 1797187695,
+ "contentType": "text/plain; charset=utf-8",
+ "method": "GET",
+ "path": "/api/pineap/enterprise/settings5",
+ "status": 500
+}

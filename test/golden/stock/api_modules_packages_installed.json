@@ -1,0 +1,7 @@
+{
+ "capturedAt": 1797187659,
+ "error": "timed out",
+ "method": "GET",
+ "path": "/api/modules/packages/installed",
+ "status": 0
+}

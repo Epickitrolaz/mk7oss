@@ -1,0 +1,12 @@
+{
+ "body": "{\"captureRunning\":false,\"bssid\":\"\"}\r\n",
+ "capturedAt": 1797187693,
+ "contentType": "text/json",
+ "json": {
+  "bssid": "",
+  "captureRunning": false
+ },
+ "method": "GET",
+ "path": "/api/pineap/handshakes/check",
+ "status": 200
+}

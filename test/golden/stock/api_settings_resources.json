@@ -1,0 +1,28 @@
+{
+ "body": "[{\"filesystem\":\"/dev/mtdblock5\",\"format\":\"squashfs\",\"size\":\"22806528\",\"used\":\"22806528\",\"available\":\"0\",\"usep\":\"100%\",\"mount\":\"/rom\"},{\"filesystem\":\"/dev/mmcblk0\",\"format\":\"ext4\",\"size\":\"2040373248\",\"used\":\"532480\",\"available\":\"1915691008\",\"usep\":\"0%\",\"mount\":\"/overlay\"}]\r\n",
+ "capturedAt": 1797187702,
+ "contentType": "text/json",
+ "json": [
+  {
+   "available": "0",
+   "filesystem": "/dev/mtdblock5",
+   "format": "squashfs",
+   "mount": "/rom",
+   "size": "22806528",
+   "used": "22806528",
+   "usep": "100%"
+  },
+  {
+   "available": "1915691008",
+   "filesystem": "/dev/mmcblk0",
+   "format": "ext4",
+   "mount": "/overlay",
+   "size": "2040373248",
+   "used": "532480",
+   "usep": "0%"
+  }
+ ],
+ "method": "GET",
+ "path": "/api/settings/resources",
+ "status": 200
+}

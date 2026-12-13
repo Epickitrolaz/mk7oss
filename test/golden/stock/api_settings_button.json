@@ -1,0 +1,11 @@
+{
+ "body": "{\"button_script\":\"#!/bin/bash\\n\\n# User configurable button script\\n\\nsync\\necho \\\"REBOOT\\\" \\u003e /dev/console\\nreboot\\n\"}\r\n",
+ "capturedAt": 1797187696,
+ "contentType": "text/json",
+ "json": {
+  "button_script": "#!/bin/bash\n\n# User configurable button script\n\nsync\necho \"REBOOT\" > /dev/console\nreboot\n"
+ },
+ "method": "GET",
+ "path": "/api/settings/button",
+ "status": 200
+}

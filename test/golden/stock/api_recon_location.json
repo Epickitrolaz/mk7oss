@@ -1,0 +1,11 @@
+{
+ "body": "{\"location\":\"/root/\"}\r\n",
+ "capturedAt": 1797187696,
+ "contentType": "text/json",
+ "json": {
+  "location": "/root/"
+ },
+ "method": "GET",
+ "path": "/api/recon/location",
+ "status": 200
+}

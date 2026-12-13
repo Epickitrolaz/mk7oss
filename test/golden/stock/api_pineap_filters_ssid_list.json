@@ -1,0 +1,9 @@
+{
+ "body": "\"\"\r\n",
+ "capturedAt": 1797187694,
+ "contentType": "text/json",
+ "json": "",
+ "method": "GET",
+ "path": "/api/pineap/filters/ssid/list",
+ "status": 200
+}

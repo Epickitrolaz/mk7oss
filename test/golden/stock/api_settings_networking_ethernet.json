@@ -1,0 +1,8 @@
+{
+ "body": "{\"error\":\"No such interface\"}\n",
+ "capturedAt": 1797187701,
+ "contentType": "text/plain; charset=utf-8",
+ "method": "GET",
+ "path": "/api/settings/networking/ethernet",
+ "status": 404
+}
