@@ -223,8 +223,6 @@ def main():
     c.ok(v.get("success") is True, "scan delete", v)
 
     print("misc")
-    st, v = c.call("GET", "/api/modules")
-    c.ok(v is None, "modules null when empty", v)
     st, v = c.call("GET", "/api/checkUpdating")
     c.ok(v == {"updating": False, "version": ""}, "checkUpdating", v)
     st, v = c.call("GET", "/api/dashboard/cards")

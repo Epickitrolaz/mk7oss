@@ -6,7 +6,6 @@ import { SetupPage } from "./pages/Setup";
 import { DashboardPage } from "./pages/Dashboard";
 import { CampaignsPage } from "./pages/Campaigns";
 import { LoggingPage } from "./pages/Logging";
-import { ModulesPage } from "./pages/Modules";
 import { ReconPage } from "./pages/Recon";
 import {
   EnterprisePage, EvilWpaPage, FilteringPage, ImpersonationPage, OpenApPage,
@@ -63,10 +62,6 @@ export function App() {
         <Route path="/recon/handshakes" element={<ReconPage tab="handshakes" />} />
         <Route path="/logging" element={<LoggingPage tab="activity" />} />
         <Route path="/logging/system" element={<LoggingPage tab="system" />} />
-        <Route path="/modules" element={<ModulesPage tab="installed" />} />
-        <Route path="/modules/available" element={<ModulesPage tab="modules" />} />
-        <Route path="/modules/packages" element={<ModulesPage tab="packages" />} />
-        <Route path="/modules/develop" element={<ModulesPage tab="develop" />} />
         <Route path="/settings" element={<SettingsGeneralPage />} />
         <Route path="/settings/networking" element={<SettingsNetworkingPage />} />
         <Route path="/settings/wifi" element={<SettingsWifiPage />} />

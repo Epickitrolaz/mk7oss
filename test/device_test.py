@@ -59,8 +59,6 @@ KNOWN_ERRORS = {
     "/api/pineap/enterprise/settings5": 500,
     "/api/settings/networking/ethernet": 404,
     "/api/dashboard/news": 500,
-    "/api/modules/available": 400,
-    "/api/modules/packages/available": 400,
     "/api/server/log": 404,
 }
 
@@ -97,9 +95,11 @@ def main():
         if g["status"] >= 400 or g["status"] == 0:
             continue
         # skip endpoints whose value legitimately depends on hardware state
+        if ep.startswith("/api/modules") or ep.startswith("/api/module/"):
+            continue
         if ep in ("/api/pineap/ssids", "/api/pineap/clients",
                   "/api/pineap/previousclients", "/api/pineap/handshakes",
-                  "/api/modules", "/api/recon/scans", "/api/notifications"):
+                  "/api/recon/scans", "/api/notifications"):
             continue
         st, v = c.call("GET", ep)
         c.ok(st == 200, "status " + ep, st)

@@ -111,7 +111,7 @@ is created; a schema-agnostic `INSERT OR REPLACE` fallback bridges both.
   Cookies and bearer tokens are both accepted.
 * Uploads are capped (64 MiB request body) and firmware files are staged in
   `/tmp/webupgrade.bin` before `sysupgrade`.
-* Path traversal is rejected in static serving and campaign/module names.
+* Path traversal is rejected in static serving and campaign names.
 * Sessions are stateless; no server-side session table is needed.
 * `SIGTERM` sets a stop flag, the accept loop exits, databases are closed.
 * Oversized files or directories passed to `read_file` are refused instead of

@@ -141,18 +141,7 @@ static http_route routes[] = {
     R("POST", "/api/recon/tags", h_recon_tags, A),
     R("*", "/api/recon/location", h_recon_location, A),
 
-    /* modules & misc */
-    R("GET", "/api/modules", h_modules, A),
-    R("POST", "/api/module/request", h_module_request, A),
-    R("GET", "/api/modules/available", h_modules_available, A),
-    R("PUT", "/api/modules/install", h_module_install, A),
-    R("PUT", "/api/modules/sideload/tar", h_module_sideload, A),
-    R("POST", "/api/modules/favourite/{name}", h_module_favourite, A),
-    R("DELETE", "/api/modules/{name}", h_module_delete, A),
-    R("GET", "/api/modules/packages/available", h_packages, A),
-    R("GET", "/api/modules/packages/installed", h_packages, A),
-    R("POST", "/api/modules/packages/install", h_packages_install, A),
-    R("DELETE", "/api/modules/packages/remove", h_packages_remove, A),
+    /* notifications & campaigns */
     R("GET", "/api/notifications", h_notifications, A),
     R("PUT", "/api/notifications/read", h_notifications, A),
     R("DELETE", "/api/notifications", h_notifications, A),
@@ -285,10 +274,8 @@ int main(int argc, char **argv)
         mkdir_p(rooted("/etc/config"), 0755);
         mkdir_p(rooted("/var/run/hostapd"), 0755);
     }
-    mkdir_p(rooted("/tmp/modules"), 0755);
     recon_init();
     pineap_init();
-    if (!g_app.mock) modules_start_all();
 
     http_server srv;
     memset(&srv, 0, sizeof(srv));
@@ -302,7 +289,6 @@ int main(int argc, char **argv)
     LOGI("mk7oss %s starting on 0.0.0.0:%d (ui=%s%s)", MK7_VERSION_LONG,
          g_app.port, g_app.ui_dir, g_app.mock ? ", mock" : "");
     int rc = http_server_run(&srv);
-    if (!g_app.mock) modules_stop_all();
     store_shutdown();
     return rc ? 1 : 0;
 }

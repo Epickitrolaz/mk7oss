@@ -15,7 +15,7 @@ make host && ./test/run.sh
 has 90+ assertions: login/token format, setup state machine, every settings
 group, AP read/write, the full PineAP surface (including base64 SSIDs and
 newline filter lists), notifications, campaigns, recon start/status/summary/AP
-and client paging, module listing and static UI delivery.
+and client paging, campaigns and static UI delivery.
 
 Result: **all checks passed**.
 
@@ -40,7 +40,6 @@ Notable stock behaviours confirmed and reproduced:
 | `/api/pineap/clients/count` | `"0"` (string) | `"0"` |
 | `/api/pineap/ssids` | `{"ssids":""}` | same |
 | `/api/pineap/clients` (empty) | `null` | `null` |
-| `/api/modules` (empty) | `null` | `null` |
 | `/api/settings/networking/ap/open5` | 500 `Not valid on this platform` | same |
 | `/api/setupLocal` after setup | 500 `stat .../setup_required` | same |
 | `/api/recon/scans` (empty) | `null` | `null` |
@@ -105,7 +104,7 @@ The original SPA was exercised in headless Chromium through Playwright:
 * login → dashboard rendered device model, CPU/memory, AP state and SSID pool
 * recon → started a scan through the UI (POST `/api/recon/start`), showed
   progress, listed scans and the AP table with SSID/BSSID/channel/signal/security
-* PineAP, clients, filters, modules, campaigns and settings pages rendered from
+* PineAP, clients, filters, campaigns and settings pages rendered from
   the live API with no console errors
 
 ![Login](screenshot-login.png)

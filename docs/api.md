@@ -113,19 +113,10 @@ Empty collections are returned as JSON `null` where the stock server does so.
 | POST | `/api/recon/tags` | `{scan_id,bssid}` → tagged IEs |
 | GET/PUT | `/api/recon/location` | recon database directory |
 
-## Modules, notifications, campaigns
+## Notifications, campaigns
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| POST | `/api/module/request` | `{module,action,...}` proxied to the module socket |
-| GET | `/api/modules` | array or `null` |
-| GET | `/api/modules/available` | 400 when offline |
-| PUT | `/api/modules/install` | online module install |
-| PUT | `/api/modules/sideload/tar` | multipart tar.gz |
-| POST | `/api/modules/favourite/{name}` | `{favourite}` |
-| DELETE | `/api/modules/{name}` | uninstall |
-| GET | `/api/modules/packages/{available,installed}` | opkg list |
-| POST/DELETE | `/api/modules/packages/{install,remove}` | `{name}` |
 | GET/PUT/DELETE | `/api/notifications` | list / mark all read / clear |
 | PUT | `/api/notifications/{id}/displayed` | mark displayed |
 | DELETE | `/api/notifications/{id}` | delete one |

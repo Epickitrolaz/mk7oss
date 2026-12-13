@@ -40,7 +40,7 @@ export function PineappleMark({ size = 48, color = "currentColor" }: { size?: nu
 export function Logo({ size = 48, variant = "white" }: { size?: number; variant?: "white" | "black" }) {
   const [failed, setFailed] = React.useState(false);
   if (failed) return <PineappleMark size={size} color={variant === "white" ? "#fff" : "#212121"} />;
-  return <img src={variant === "white" ? "/brand.svg" : "/logo.png"} width={size} height={size}
+  return <img src={variant === "white" ? "./brand.svg" : "./logo.png"} width={size} height={size}
     alt="" onError={() => setFailed(true)} style={{ display: "block" }} />;
 }
 

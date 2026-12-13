@@ -2,6 +2,12 @@ export type Json = any;
 
 const TOKEN_KEY = "mk7oss_token";
 
+/** API root relative to wherever the UI is mounted (/, /pineapple/, ...). */
+export function apiUrl(path: string): string {
+  const base = new URL(".", window.location.href).pathname.replace(/\/$/, "");
+  return base + path;
+}
+
 export function getToken(): string {
   return localStorage.getItem(TOKEN_KEY) || "";
 }
@@ -26,7 +32,7 @@ export async function api<T = Json>(path: string, opts: RequestInit = {}): Promi
     headers.set("Content-Type", "application/json");
     opts.body = JSON.stringify(opts.body);
   }
-  const res = await fetch(path, { ...opts, headers });
+  const res = await fetch(apiUrl(path), { ...opts, headers });
   if (res.status === 401) {
     setToken("");
     window.dispatchEvent(new Event("mk7:unauthorized"));

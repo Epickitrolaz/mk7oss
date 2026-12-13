@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { del, get, put } from "../api";
+import { apiUrl, del, get, put } from "../api";
 import { Card, Dialog, Empty, Icon, PageTabs, timeAgo, useSnack } from "../components";
 
 type Notification = { id: number; message: string; level: number; module_name?: string; module?: string; timestamp?: number };
@@ -23,7 +23,7 @@ export function LoggingPage({ tab: initialTab = "activity" }: { tab?: "activity"
   useEffect(() => {
     document.title = "WiFi Pineapple";
     load();
-    const es = new EventSource("/api/logging/system");
+    const es = new EventSource(apiUrl("/api/logging/system"));
     es.onmessage = (e) => setLines((l) => [...l.slice(-1000), e.data]);
     es.onerror = () => es.close();
     return () => es.close();

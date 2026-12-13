@@ -239,18 +239,6 @@ int h_recon_capabilities(http_req *, http_res *);
 int h_recon_tags(http_req *, http_res *);
 int h_recon_location(http_req *, http_res *);
 
-int h_module_request(http_req *, http_res *);
-void modules_start_all(void);
-void modules_stop_all(void);
-int h_modules(http_req *, http_res *);
-int h_modules_available(http_req *, http_res *);
-int h_module_install(http_req *, http_res *);
-int h_module_sideload(http_req *, http_res *);
-int h_module_favourite(http_req *, http_res *);
-int h_module_delete(http_req *, http_res *);
-int h_packages(http_req *, http_res *);
-int h_packages_install(http_req *, http_res *);
-int h_packages_remove(http_req *, http_res *);
 
 int h_notifications(http_req *, http_res *);
 int h_notification_item(http_req *, http_res *);

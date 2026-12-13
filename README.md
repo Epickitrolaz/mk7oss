@@ -45,11 +45,7 @@ firmware image. It was developed and verified against the
   deauth, enterprise settings/certificates.
 * Full `/api/recon/*` surface: start/stop/status, scan list, paginated AP and
   client tables, summary aggregation, tag lookup, JSON download, delete.
-* Modules (`/pineapple/ui/modules`): module discovery, tar.gz sideloading,
-  favourites, and a Python SDK bridge — modules are started automatically and
-  `/api/module/request` is proxied to their `/tmp/modules/<name>.sock`, so
-  stock Hak5 modules run unmodified. Package manager (opkg), notifications and
-  campaigns are included too.
+* Notifications and campaigns.
 
 **PineAP engine (`pineapd`)**
 
@@ -82,7 +78,7 @@ firmware image. It was developed and verified against the
 * `procd` init scripts, first-boot UCI defaults, diagnostics bundle.
 * Original React 19 + TypeScript UI that recreates the stock interface in
   layout, styling and workflows: login, setup wizard, dashboard, recon,
-  PineAP sections, clients, filters, modules, campaigns, logging and settings.
+  PineAP sections, clients, filters, campaigns, logging and settings.
   Source lives in `web/`, the production build is installed as `ui/`.
 
 ## Build

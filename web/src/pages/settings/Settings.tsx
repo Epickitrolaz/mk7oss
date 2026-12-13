@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { del, get, post, put, api } from "../../api";
+import { apiUrl, del, get, post, put, api } from "../../api";
 import {
   Card, Empty, Field, Icon, PageTabs, Toggle, useInterval, useSnack,
 } from "../../components";
@@ -484,7 +484,7 @@ export function SettingsAdvancedPage() {
         <Card title="Developer">
           <div className="row wrap">
             <button className="btn" onClick={oui}>Download OUI Database</button>
-            <button className="btn" onClick={() => window.open("/api/settings/developer/dinfo", "_blank")}>Device Info</button>
+            <button className="btn" onClick={() => window.open(apiUrl("/api/settings/developer/dinfo"), "_blank")}>Device Info</button>
           </div>
           <pre className="monospace" style={{ maxHeight: 220, overflow: "auto", fontSize: 11, background: "#f5f5f5", padding: 8 }}>{dinfo || "No device info"}</pre>
         </Card>

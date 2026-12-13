@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { del, get, post, put } from "../api";
+import { apiUrl, del, get, post, put } from "../api";
 import { Card, Dialog, Empty, Field, Icon, PageTabs, useSnack } from "../components";
 
 type Campaign = { name: string; enabled: boolean; description?: string; ssid?: string };
@@ -98,7 +98,7 @@ export function CampaignsPage({ tab: initialTab = "campaigns" }: { tab?: "campai
               <tbody>
                 {reports.map((r) => (
                   <tr key={r.name}><td>{r.name}</td><td>{r.size}</td>
-                    <td className="right"><a className="icon-button" href={`/api/campaigns/reports/${encodeURIComponent(r.name)}`} download><Icon name="file_download" /></a></td></tr>
+                    <td className="right"><a className="icon-button" href={apiUrl(`/api/campaigns/reports/${encodeURIComponent(r.name)}`)} download><Icon name="file_download" /></a></td></tr>
                 ))}
               </tbody>
             </table>
