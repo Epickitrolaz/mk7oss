@@ -590,22 +590,24 @@ char *read_file(const char *path, size_t *len)
     }
     FILE *f = fopen(path, "rb");
     if (!f) { if (len) *len = 0; return NULL; }
-    fseek(f, 0, SEEK_END);
-    long sz = ftell(f);
-    if (sz < 0) sz = 0;
-    if (sz > (64L << 20)) {
-        fprintf(stderr, "mk7d: refusing oversized read of %s (%ld bytes)\n", path, sz);
-        fclose(f);
-        if (len) *len = 0;
-        return NULL;
+    /* /proc and /sys files report st_size 0 (and ftell hits LONG_MAX for
+       some pseudo files), so read until EOF instead of trusting seek. */
+    buf_t b; buf_init(&b);
+    char chunk[65536];
+    size_t n;
+    while ((n = fread(chunk, 1, sizeof(chunk), f)) > 0) {
+        buf_add(&b, chunk, n);
+        if (b.len > (64u << 20)) {
+            fprintf(stderr, "mk7d: refusing oversized read of %s\n", path);
+            buf_free(&b);
+            fclose(f);
+            if (len) *len = 0;
+            return NULL;
+        }
     }
-    rewind(f);
-    char *p = xmalloc((size_t)sz + 1);
-    size_t rd = fread(p, 1, (size_t)sz, f);
-    p[rd] = 0;
     fclose(f);
-    if (len) *len = rd;
-    return p;
+    if (len) *len = b.len;
+    return buf_steal(&b);
 }
 
 int write_file(const char *path, const void *data, size_t len)

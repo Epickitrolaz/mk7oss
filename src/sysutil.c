@@ -211,19 +211,57 @@ int sys_wireless_apply(void)
     return 0;
 }
 
+static int write_sysfs_str(const char *path, const char *value)
+{
+    char *rpath = xstrdup(rooted(path));
+    int rc = write_file(rpath, value, strlen(value));
+    if (rc < 0) {
+        char *nl = xasprintf("%s\n", value);
+        rc = write_file(rpath, nl, strlen(nl));
+        free(nl);
+    }
+    free(rpath);
+    return rc;
+}
+
+static void led_set_brightness(const char *color, const char *value)
+{
+    char *p = xasprintf("/sys/class/leds/%s:system/brightness", color);
+    write_sysfs_str(p, value);
+    free(p);
+}
+
+/* Return the trigger the kernel is actually using, e.g. "[heartbeat]". */
+static char *led_active_trigger(const char *color)
+{
+    char *path = xasprintf("/sys/class/leds/%s:system/trigger", color);
+    char *data = read_file(rooted(path), NULL);
+    free(path);
+    if (!data) return NULL;
+    char *open = strchr(data, '[');
+    char *close = open ? strchr(open, ']') : NULL;
+    char *out = NULL;
+    if (open && close) out = xstrndup(open + 1, (size_t)(close - open - 1));
+    free(data);
+    if (out && !strcmp(out, "none")) { free(out); out = xstrdup("off"); }
+    return out;
+}
+
 int led_set(const char *color, const char *trigger)
 {
     if (!color || !trigger) return -1;
     if (!is_mock()) {
         char *path = xasprintf("/sys/class/leds/%s:system/trigger", color);
-        char *rpath = xstrdup(rooted(path));
-        if (write_file(rpath, trigger, strlen(trigger)) < 0) {
-            /* some kernels expect a newline */
-            char *nl = xasprintf("%s\n", trigger);
-            write_file(rpath, nl, strlen(nl));
-            free(nl);
+        if (!strcmp(trigger, "off") || !strcmp(trigger, "none")) {
+            /* "off" is not a trigger: disable it and clear brightness. */
+            write_sysfs_str(path, "none");
+            led_set_brightness(color, "0");
+        } else if (!strcmp(trigger, "default-on")) {
+            write_sysfs_str(path, "default-on");
+            led_set_brightness(color, "255");
+        } else {
+            write_sysfs_str(path, trigger);
         }
-        free(rpath);
         free(path);
     }
     char sect[64];
@@ -241,7 +279,8 @@ char *led_get_all_json(void)
     for (int i = 0; i < 3; i++) {
         char sect[64];
         snprintf(sect, sizeof(sect), "led_%s", colors[i]);
-        const char *trig = uci_get(p, sect, "trigger");
+        char *active = is_mock() ? NULL : led_active_trigger(colors[i]);
+        const char *trig = active ? active : uci_get(p, sect, "trigger");
         if (!trig) trig = i == 0 ? "default-on" : "off";
         jval *o = json_obj();
         json_obj_setstr(o, "id", colors[i]);
@@ -250,6 +289,7 @@ char *led_get_all_json(void)
         json_obj_setstr(o, "device", "");
         json_obj_setstr(o, "mode", "");
         json_arr_add(arr, o);
+        free(active);
     }
     uci_free(p);
     jval *root = json_obj();
