@@ -202,10 +202,10 @@ def main():
     print("web UI")
     st, body = c.call("GET", "/", raw=True)
     c.ok(st == 200 and b"<title>WiFi Pineapple" in body, "UI index", st)
-    st, body = c.call("GET", "/mk7oss/", raw=True)
-    c.ok(st == 200 and b"<title>WiFi Pineapple MK7</title>" in body, "mk7oss UI", st)
-    st, body = c.call("GET", "/mk7oss/app.js", raw=True)
-    c.ok(st == 200 and b"renderRecon" in body, "mk7oss bundle", st)
+    st, body = c.call("GET", "/brand.svg", raw=True)
+    c.ok(st == 200 and b"<svg" in body, "UI logo asset", st)
+    st, body = c.call("GET", "/", raw=True)
+    c.ok(st == 200 and b'id="root"' in body, "React UI shell", st)
 
     print(f"\n{c.checks - c.fail}/{c.checks} checks passed")
     return 1 if c.fail else 0

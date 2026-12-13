@@ -245,9 +245,9 @@ def main():
     st, v = c.call("POST", "/api/reboot", None)
     c.ok(v.get("success") is True, "reboot accepted", v)
     st, v = c.call("GET", "/")
-    c.ok(st == 200, "UI index served", st)
-    st, v = c.call("GET", "/app.js", raw=True)
-    c.ok(st == 200 and b"renderDashboard" in v, "UI bundle served", st)
+    c.ok(st == 200 and 'id="root"' in v, "UI index served", st)
+    st, v = c.call("GET", "/logo.png", raw=True)
+    c.ok(st == 200 and len(v) > 1000, "UI logo served", st)
 
     print()
     if c.fail:

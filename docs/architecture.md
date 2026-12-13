@@ -59,9 +59,10 @@ client ──HTTP──► accept loop ──► thread ──► route table �
 * **System glue**: `sys.c`-style helpers in `sysutil.c` wrap `iw`, `uci`,
   `ubus`, `hostapd_cli`, `ifconfig`, `route`, `lsusb`, `opkg` and `/sys`.
 
-The UI is static: `index.html`, `app.css`, `app.js`, `logo.svg`, served from
-`/usr/share/mk7oss/ui`. It has no build step and no framework; state lives in
-`localStorage` and the hash router.
+The UI is a React 19 + TypeScript + Vite single-page app in `web/`, built into
+`ui/` and installed at `/usr/share/mk7oss/ui`. It recreates the stock Material
+layout and workflows, uses React Router for clean paths, and talks to the same
+`/api` surface. Charts use Chart.js, matching the stock visualisation engine.
 
 ## PineAP engine
 

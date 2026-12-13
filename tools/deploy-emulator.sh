@@ -71,7 +71,9 @@ $SSH "$HOST" '
     ln -sf /usr/sbin/mk7d /usr/sbin/pineapd
     ln -sf /usr/sbin/mk7d /usr/bin/mk7
     ln -sf /usr/sbin/mk7d /usr/bin/pineapple
-    cp /tmp/mk7oss-dist/ui/* /usr/share/mk7oss/ui/
+    rm -rf /usr/share/mk7oss/ui
+    mkdir -p /usr/share/mk7oss/ui
+    cp -r /tmp/mk7oss-dist/ui/. /usr/share/mk7oss/ui/
     cp /tmp/mk7oss-dist/init/mk7d /tmp/mk7oss-dist/init/pineapd /etc/init.d/
     chmod 755 /etc/init.d/mk7d /etc/init.d/pineapd
     rm -f /etc/rc.d/S99pineapple /etc/rc.d/S99pineapd

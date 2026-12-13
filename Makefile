@@ -30,6 +30,11 @@ SQLITE_FLAGS  := -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMI
 
 all: host
 
+web-build:
+	cd web && npm install && npm run build
+
+.PHONY: web-build
+
 host: $(BUILD)/mk7d
 
 $(BUILD)/mk7d: $(SRC) $(HDRS) vendor/sqlite3.c vendor/sqlite3.h
@@ -59,7 +64,7 @@ install: $(BUILD)/mk7d.mips
 	install -m 0755 init/mk7d $(DESTDIR)/etc/init.d/mk7d
 	install -m 0755 init/pineapd $(DESTDIR)/etc/init.d/pineapd
 	install -m 0755 init/95-mk7oss.sh $(DESTDIR)/etc/uci-defaults/95-mk7oss.sh
-	install -m 0644 ui/* $(DESTDIR)/usr/share/mk7oss/ui/
+	cp -r ui/. $(DESTDIR)/usr/share/mk7oss/ui/
 
 test: host
 	./test/run.sh

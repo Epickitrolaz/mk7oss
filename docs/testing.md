@@ -103,10 +103,12 @@ to exercise the real mac80211 paths:
 The original SPA was exercised in headless Chromium through Playwright:
 
 * login → dashboard rendered device model, CPU/memory, AP state and SSID pool
-* recon → started a scan, showed progress, listed scans and the AP table with
-  SSID/BSSID/channel/signal/security
-* PineAP, clients, filters, modules and settings pages all rendered from the
-  live API without console errors
+* recon → started a scan through the UI (POST `/api/recon/start`), showed
+  progress, listed scans and the AP table with SSID/BSSID/channel/signal/security
+* PineAP, clients, filters, modules, campaigns and settings pages rendered from
+  the live API with no console errors
+
+![Login](screenshot-login.png)
 
 ![Recon page](screenshot-recon.png)
 

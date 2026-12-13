@@ -11,7 +11,7 @@ above that line is reimplemented here.
 | --- | --- | --- |
 | Control plane | `/pineapple/pineapple`, 10.0 MB static Go | `mk7d`, ~1.2 MB static C |
 | PineAP engine | `pineapd`, 280 KB C++ | `pineapd` (same binary, `--pineapd`) |
-| Web UI | 1.8 MB Angular bundle | stock Angular UI (when present) or 30 KB original SPA at `/mk7oss/` |
+| Web UI | 1.8 MB Angular bundle | React 19 + TypeScript recreation, same layout and workflows |
 | Auth | HMAC-signed token + `AUTH_<id>` cookie | same wire format, own implementation |
 | Data | Bolt + SQLite | SQLite (public-domain amalgamation, compiled in) |
 | State | UCI + `/etc/pineapple` + `/root` | same paths and file formats |
@@ -80,8 +80,10 @@ firmware image. It was developed and verified against the
   `reboot`).
 * `mk7d --sniff <iface>` diagnostic packet dumper.
 * `procd` init scripts, first-boot UCI defaults, diagnostics bundle.
-* Original responsive SPA: login, setup wizard, dashboard, recon, PineAP,
-  clients, filters, modules, settings.
+* Original React 19 + TypeScript UI that recreates the stock interface in
+  layout, styling and workflows: login, setup wizard, dashboard, recon,
+  PineAP sections, clients, filters, modules, campaigns, logging and settings.
+  Source lives in `web/`, the production build is installed as `ui/`.
 
 ## Build
 
@@ -90,6 +92,7 @@ compiler:
 
 ```sh
 make host        # native binary for tests       -> build/mk7d
+make web-build   # React UI                     -> ui/
 make test        # integration suite (mock mode)
 make device      # mipsel static binary          -> build/mk7d.mips
 ```
@@ -144,8 +147,9 @@ and the replacement lives in the eMMC overlay.
 ## Layout
 
 ```
+web/        React + TypeScript UI source
+ui/         built UI served by mk7d
 src/        mk7d, pineapd, CLI, HTTP/JSON/UCI/SQLite/Wi-Fi libraries
-ui/         original single-page control interface
 init/       procd services, uci-defaults, diagnostics
 vendor/     SQLite amalgamation (public domain)
 tools/      firmware fetcher, golden capture, emulator deploy

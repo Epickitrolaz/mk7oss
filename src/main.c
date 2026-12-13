@@ -226,8 +226,8 @@ int main(int argc, char **argv)
     memset(&g_app, 0, sizeof(g_app));
     g_app.token_ttl = 172800;
     g_app.port = MK7_SERVER_PORT;
-    snprintf(g_app.ui_dir, sizeof(g_app.ui_dir), "/pineapple/ui");
-    snprintf(g_app.alt_ui_dir, sizeof(g_app.alt_ui_dir), "/usr/share/mk7oss/ui");
+    snprintf(g_app.ui_dir, sizeof(g_app.ui_dir), "/usr/share/mk7oss/ui");
+    g_app.alt_ui_dir[0] = 0;
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--port") && i + 1 < argc) g_app.port = atoi(argv[++i]);
@@ -268,14 +268,13 @@ int main(int argc, char **argv)
     if (!getcwd(cwd, sizeof(cwd)) && !g_app.ui_dir[0])
         snprintf(g_app.ui_dir, sizeof(g_app.ui_dir), "ui");
     if (g_app.ui_dir[0] == '/' && !file_exists(g_app.ui_dir)) {
-        /* no stock Angular bundle: serve our own UI at / as well */
+        /* no MK7OSS bundle: fall back to the firmware's Angular UI at / */
         snprintf(g_app.ui_dir, sizeof(g_app.ui_dir), "%s", g_app.alt_ui_dir);
     }
     if (!dir_exists(g_app.ui_dir)) {
         if (dir_exists("ui")) snprintf(g_app.ui_dir, sizeof(g_app.ui_dir), "ui");
         else if (dir_exists("../ui")) snprintf(g_app.ui_dir, sizeof(g_app.ui_dir), "../ui");
     }
-    if (!dir_exists(g_app.alt_ui_dir)) snprintf(g_app.alt_ui_dir, sizeof(g_app.alt_ui_dir), "%s", g_app.ui_dir);
 
     init_identity();
     auth_init();
@@ -297,8 +296,8 @@ int main(int argc, char **argv)
     srv.routes = routes;
     srv.nroutes = (int)(sizeof(routes) / sizeof(routes[0]));
     srv.ui_dir = g_app.ui_dir;
-    srv.ui_alt_dir = g_app.alt_ui_dir;
-    srv.ui_alt_prefix = "/mk7oss/";
+    srv.ui_alt_dir = g_app.alt_ui_dir[0] ? g_app.alt_ui_dir : NULL;
+    srv.ui_alt_prefix = "/stock/";
     srv.auth_hook = auth_hook;
     LOGI("mk7oss %s starting on 0.0.0.0:%d (ui=%s%s)", MK7_VERSION_LONG,
          g_app.port, g_app.ui_dir, g_app.mock ? ", mock" : "");
