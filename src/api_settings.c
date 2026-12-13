@@ -311,6 +311,7 @@ int h_settings_cloudc2_tunneled(http_req *req, http_res *res)
 /* ---------------- networking ---------------- */
 static jval *iface_to_json(const char *name)
 {
+    if (!name || strlen(name) >= IFNAMSIZ) return NULL;
     int s = socket(AF_INET, SOCK_DGRAM, 0);
     if (s < 0) return NULL;
     struct ifreq ifr;
@@ -318,11 +319,11 @@ static jval *iface_to_json(const char *name)
     json_obj_setstr(o, "name", name);
     json_obj_setint(o, "index", (long long)if_nametoindex(name));
     memset(&ifr, 0, sizeof(ifr));
-    snprintf(ifr.ifr_name, sizeof(ifr.ifr_name), "%s", name);
+    memcpy(ifr.ifr_name, name, strlen(name) + 1);
     if (!ioctl(s, SIOCGIFMTU, &ifr)) json_obj_setint(o, "mtu", ifr.ifr_mtu);
     else json_obj_setint(o, "mtu", 1500);
     memset(&ifr, 0, sizeof(ifr));
-    snprintf(ifr.ifr_name, sizeof(ifr.ifr_name), "%s", name);
+    memcpy(ifr.ifr_name, name, strlen(name) + 1);
     if (!ioctl(s, SIOCGIFHWADDR, &ifr)) {
         const unsigned char *m = (const unsigned char *)ifr.ifr_hwaddr.sa_data;
         char mac[32];
@@ -334,7 +335,7 @@ static jval *iface_to_json(const char *name)
     }
     jval *flags = json_arr();
     memset(&ifr, 0, sizeof(ifr));
-    snprintf(ifr.ifr_name, sizeof(ifr.ifr_name), "%s", name);
+    memcpy(ifr.ifr_name, name, strlen(name) + 1);
     if (!ioctl(s, SIOCGIFFLAGS, &ifr)) {
         if (ifr.ifr_flags & IFF_UP) json_arr_add(flags, json_str("up"));
         if (ifr.ifr_flags & IFF_BROADCAST) json_arr_add(flags, json_str("broadcast"));
@@ -395,7 +396,8 @@ int h_settings_interfaces(http_req *req, http_res *res)
             unsigned i = if_nametoindex(de->d_name);
             if (!i) continue;
             idx[n] = (int)i;
-            snprintf(names[n], sizeof(names[n]), "%s", de->d_name);
+            if (strlen(de->d_name) >= sizeof(names[n])) continue;
+            memcpy(names[n], de->d_name, strlen(de->d_name) + 1);
             n++;
         }
         closedir(d);
@@ -403,9 +405,10 @@ int h_settings_interfaces(http_req *req, http_res *res)
             for (int j = i + 1; j < n; j++)
                 if (idx[j] < idx[i]) {
                     int t = idx[i]; idx[i] = idx[j]; idx[j] = t;
-                    char tn[IFNAMSIZ]; snprintf(tn, sizeof tn, "%s", names[i]);
-                    snprintf(names[i], sizeof names[i], "%s", names[j]);
-                    snprintf(names[j], sizeof names[j], "%s", tn);
+                    char tn[64];
+                    memcpy(tn, names[i], sizeof(tn));
+                    memcpy(names[i], names[j], sizeof(names[i]));
+                    memcpy(names[j], tn, sizeof(names[j]));
                 }
         for (int i = 0; i < n; i++) {
             jval *o = iface_to_json(names[i]);

@@ -58,26 +58,6 @@ static int ensure_monitor(const char *iface)
     return rc;
 }
 
-static void pcap_header(FILE *f)
-{
-    unsigned char h[24] = {0xd4,0xc3,0xb2,0xa1, 2,0, 4,0, 0,0,0,0, 0,0,0,0,
-                           0xff,0xff, 0x7f,0x00, 0,0,0,0};
-    fwrite(h, 1, sizeof(h), f);
-}
-
-static void pcap_packet(FILE *f, const unsigned char *buf, size_t len)
-{
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    unsigned char rec[16];
-    uint32_t s = (uint32_t)tv.tv_sec, us = (uint32_t)tv.tv_usec, incl = (uint32_t)len;
-    memcpy(rec, &s, 4); memcpy(rec + 4, &us, 4);
-    memcpy(rec + 8, &incl, 4); memcpy(rec + 12, &incl, 4);
-    fwrite(rec, 1, 16, f);
-    fwrite(buf, 1, len, f);
-    fflush(f);
-}
-
 static void *scan_thread(void *arg)
 {
     (void)arg;
@@ -106,7 +86,6 @@ static void *scan_thread(void *arg)
     int hop = 0;
     long long last_hop = 0, last_progress = 0, last_counts = 0, last_hs_start = 0;
     int aps = 0, clients = 0;
-    int pcap_fd = -1; /* unused */
 
     while (!g_stop_req) {
         long long now = now_ms();

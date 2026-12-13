@@ -19,7 +19,6 @@ static void jskip(jparser *p)
 }
 
 static jval *jparse_value(jparser *p);
-static void jfree_str(jval *v);
 
 static jval *jnew(jtype t)
 {
@@ -49,8 +48,6 @@ void json_free(jval *v)
     }
     free(v);
 }
-
-static void jfree_str(jval *v) { (void)v; }
 
 static int jhex(int c)
 {

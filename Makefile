@@ -39,6 +39,7 @@ $(BUILD)/mk7d: $(SRC) $(HDRS) vendor/sqlite3.c vendor/sqlite3.h
 device: $(BUILD)/mk7d.mips
 
 $(BUILD)/mk7d.mips: $(SRC) $(HDRS) vendor/sqlite3.c vendor/sqlite3.h
+	@mkdir -p $(BUILD)
 	$(CROSS)gcc $(DEFS) $(WARN) $(OPT) -static -no-pie -march=mips32r2 \
 		-Ivendor $(SQLITE_FLAGS) \
 		-o $@ $(SRC) vendor/sqlite3.c -lpthread -lm

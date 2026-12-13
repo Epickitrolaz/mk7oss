@@ -57,7 +57,6 @@ static FILE *g_hs_pcap;
 static int g_hs_mask;
 static int g_hs_running;
 static int g_hs_running_flag;
-static long long g_last_beacon;
 
 static void load_config(void)
 {
@@ -259,8 +258,21 @@ static void hs_write_meta(const char *client, int mask)
 static void hs_start(const char *bssid, const char *ssid, int channel)
 {
     snprintf(g_hs_bssid, sizeof(g_hs_bssid), "%s", bssid);
-    snprintf(g_hs_path, sizeof(g_hs_path), "%s/%s_%s.pcap", g_handshakes, bssid,
-             (ssid && *ssid) ? ssid : "hidden");
+    const char *name = (ssid && *ssid) ? ssid : "hidden";
+    size_t hn = strlen(g_handshakes), bn = strlen(bssid), sn = strlen(name);
+    size_t need = hn + 1 + bn + 1 + sn + 5 + 1;
+    if (need <= sizeof(g_hs_path)) {
+        char *w = g_hs_path;
+        memcpy(w, g_handshakes, hn); w += hn;
+        *w++ = '/';
+        memcpy(w, bssid, bn); w += bn;
+        *w++ = '_';
+        memcpy(w, name, sn); w += sn;
+        memcpy(w, ".pcap", 5); w += 5;
+        *w = 0;
+    } else {
+        g_hs_path[0] = 0;
+    }
     if (g_hs_pcap) { fclose(g_hs_pcap); g_hs_pcap = NULL; }
     if (!is_mock()) {
         char *p = xstrdup(rooted(g_hs_path));

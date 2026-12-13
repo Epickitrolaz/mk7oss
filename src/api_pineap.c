@@ -1,4 +1,4 @@
-/* api_pineap.c - /api/pineap/* handlers
+/* api_pineap.c - PineAP handlers
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "app.h"

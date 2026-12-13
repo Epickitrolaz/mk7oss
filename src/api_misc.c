@@ -451,13 +451,15 @@ static int module_connect_retry(const char *name, int ms)
 {
     char path[PATH_MAX];
     if (module_socket_path(name, path, sizeof(path))) return -1;
+    size_t path_len = strlen(path);
+    if (path_len >= sizeof(((struct sockaddr_un *)0)->sun_path)) return -1;
     for (int waited = 0; waited <= ms; waited += 100) {
         int fd = socket(AF_UNIX, SOCK_STREAM, 0);
         if (fd >= 0) {
             struct sockaddr_un sa;
             memset(&sa, 0, sizeof(sa));
             sa.sun_family = AF_UNIX;
-            snprintf(sa.sun_path, sizeof(sa.sun_path), "%s", path);
+            memcpy(sa.sun_path, path, path_len + 1);
             if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) == 0)
                 return fd;
             close(fd);
