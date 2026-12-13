@@ -23,6 +23,15 @@ type AuthState = {
 
 const Ctx = createContext<AuthState | null>(null);
 
+function applyAuthCookie(token: string) {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[0]));
+    if (payload.ServerId) {
+      document.cookie = `AUTH_${payload.ServerId}=${token};path=/;samesite=strict;max-age=172800`;
+    }
+  } catch { /* ignore */ }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
@@ -30,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status | null>(null);
 
   const refreshStatus = async () => {
+    if (getToken()) applyAuthCookie(getToken());
     try {
       const st = await get<Status>("/api/status");
       setStatus(st);
@@ -60,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (user: string, pass: string) => {
     const r = await post<{ token: string }>("/api/login", { username: user, password: pass });
     setToken(r.token);
+    applyAuthCookie(r.token);
     await refreshStatus();
   };
 

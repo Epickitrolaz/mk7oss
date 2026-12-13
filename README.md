@@ -19,7 +19,8 @@ above that line is reimplemented here.
 The result is a drop-in userspace that speaks the stock HTTP API, drives the
 same radios through `iw`/`hostapd`/`cfg80211`, and boots on the official
 firmware image. It was developed and verified against the
-[MK7Emu](https://github.com/Epickitrolaz/mk7emu) hardware emulator.
+[MK7Emu](https://github.com/Epickitrolaz/mk7emu) hardware emulator, whose
+console hosts the same UI build at `/pineapple/`.
 
 ![Dashboard](docs/screenshot-dashboard.png)
 

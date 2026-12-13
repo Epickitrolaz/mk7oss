@@ -99,7 +99,10 @@ to exercise the real mac80211 paths:
 
 ## 5. Web UI
 
-The original SPA was exercised in headless Chromium through Playwright:
+The React UI is served by the device at `/` and by the MK7Emu management
+console at `/pineapple/` (the console serves the build locally and proxies
+`/pineapple/api/*` to the device). Both mounts were exercised in headless
+Chromium through Playwright:
 
 * login → dashboard rendered device model, CPU/memory, AP state and SSID pool
 * recon → started a scan through the UI (POST `/api/recon/start`), showed

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth";
-import { apiUrl, get, post, del, put } from "./api";
+import { apiUrl, get, getToken, post, del, put } from "./api";
 import { Dialog, Icon, Logo, PineappleMark, useInterval, timeAgo, useSnack } from "./components";
 
 const nav = [
@@ -240,7 +240,7 @@ function ConsoleDialog({ onClose }: { onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const es = new EventSource(apiUrl("/api/logging/system"));
+    const es = new EventSource(apiUrl(`/api/logging/system?token=${encodeURIComponent(getToken())}`));
     es.onmessage = (e) => setLines((l) => [...l.slice(-500), e.data]);
     es.onerror = () => es.close();
     return () => es.close();
