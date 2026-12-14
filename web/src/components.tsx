@@ -8,6 +8,7 @@ import { Doughnut, Bar } from "react-chartjs-2";
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 ChartJS.defaults.font.family = 'Roboto, "Helvetica Neue", sans-serif';
 ChartJS.defaults.color = "rgba(0,0,0,.54)";
+ChartJS.defaults.font.size = 11;
 
 export function Icon({ name, className = "", style }: { name: string; className?: string; style?: React.CSSProperties }) {
   return <span className={"material-icons " + className} style={style} aria-hidden>{name}</span>;
@@ -257,7 +258,7 @@ export function BarChart({ labels, values, color = "#1e88e5", horizontal }: {
         plugins: { legend: { display: false } },
         scales: {
           x: { grid: { display: false }, ticks: { font: { size: 11 } } },
-          y: { beginAtZero: true, grid: { color: "rgba(0,0,0,.06)" }, ticks: { precision: 0, font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: "rgba(128,128,128,.16)" }, ticks: { precision: 0, font: { size: 11 } } },
         },
       }}
     />

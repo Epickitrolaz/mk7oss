@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { del, get, post, put, b64encode } from "../api";
+import { useTheme } from "../theme";
 import {
   BarChart, Card, Dialog, DoughnutChart, Empty, Field, Icon, InnerTabs, Paginator,
   Toggle, useInterval, useSnack,
@@ -42,6 +43,7 @@ function securityName(mask: number) {
 
 export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" | "handshakes" }) {
   const snack = useSnack();
+  const { theme } = useTheme();
   const [tab, setTab] = useState<"scanning" | "handshakes">(initialTab);
   useEffect(() => { setTab(initialTab); }, [initialTab]);
   const [status, setStatus] = useState<ScanStatus | null>(null);
@@ -213,7 +215,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
     <div className="page">
       <div className="page-tabs">
         <button className={"page-tab" + (tab === "scanning" ? " active" : "")} onClick={() => setTab("scanning")}>
-          <Icon name="radar" /> Scanning
+          <Icon name="settings_input_antenna" /> Scanning
         </button>
         <button className={"page-tab" + (tab === "handshakes" ? " active" : "")} onClick={() => setTab("handshakes")}>
           <Icon name="vpn_key" /> Handshakes
@@ -228,7 +230,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
                 <div className="empty" style={{ padding: "30px 8px" }}>No wireless landscape data is available yet.</div>
               ) : (
                 <>
-                  <div style={{ height: 150 }}><DoughnutChart labels={["APs", "Clients", "Unassociated"]}
+                  <div style={{ height: 150 }}><DoughnutChart key={theme} labels={["APs", "Clients", "Unassociated"]}
                     values={[summary.numAps, summary.numAssociatedClients, summary.numUnassociatedClients]}
                     colors={["#43a047", "#1e88e5", "#8e24aa"]} /></div>
                   <div className="chart-legend">
@@ -240,7 +242,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
             </Card>
             <Card title="Channel Distribution">
               {channelEntries.length === 0 ? <div className="empty" style={{ padding: "30px 8px" }}>No channel distribution data is available yet.</div> : (
-                <div style={{ height: 190 }}><BarChart labels={channelEntries.map(([c]) => c)} values={channelEntries.map(([, n]) => n)} /></div>
+                <div style={{ height: 190 }}><BarChart key={theme} labels={channelEntries.map(([c]) => c)} values={channelEntries.map(([, n]) => n)} /></div>
               )}
             </Card>
             <Card title="Handshakes">
@@ -301,7 +303,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
                 <Field label="Search" value={search} onChange={setSearch} />
                 <div className="segmented">
                   <button className="active"><Icon name="view_list" /></button>
-                  <button><Icon name="grid_view" /></button>
+                  <button><Icon name="dashboard" /></button>
                 </div>
               </div>
             </div>

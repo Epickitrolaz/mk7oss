@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
+import { useTheme } from "../theme";
 import { Field, Logo } from "../components";
 
 export function LoginPage() {
   const { login, authed } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const [user, setUser] = useState("root");
   const [pass, setPass] = useState("");
@@ -67,7 +69,9 @@ export function LoginPage() {
       </div>
       <form className="login-card" onSubmit={submit}>
         <h1>WiFi Pineapple</h1>
-        <Logo size={150} variant="black" />
+        <div className="login-logo">
+          <Logo size={150} variant={theme === "dark" ? "white" : "black"} />
+        </div>
         <div style={{ marginTop: 10 }}>
           <Field label="Username" value={user} onChange={setUser} name="username" />
           <Field label="Password" value={pass} onChange={setPass} type="password" name="password" />

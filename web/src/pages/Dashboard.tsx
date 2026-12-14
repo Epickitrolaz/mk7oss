@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { del, get } from "../api";
+import { useTheme } from "../theme";
 import { Card, DoughnutChart, BarChart, Empty, Icon, useInterval, timeAgo, useSnack } from "../components";
 
 type Cards = {
@@ -25,6 +26,7 @@ export function DashboardPage() {
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const snack = useSnack();
+  const { theme } = useTheme();
 
   const loadCards = async () => {
     try { setCards(await get<Cards>("/api/dashboard/cards")); } catch { /* ignore */ }
@@ -114,19 +116,21 @@ export function DashboardPage() {
         <div>
           <Card title="Connected Clients">
             {clients.length === 0 ? <Empty>No Clients</Empty> : (
-              <table className="mat">
-                <thead><tr><th>MAC</th><th>SSID</th><th>BSSID</th><th>Signal</th></tr></thead>
-                <tbody>
-                  {clients.map((c) => (
-                    <tr key={c.client_mac}>
-                      <td className="monospace">{c.client_mac}</td>
-                      <td>{c.client_ssid || "—"}</td>
-                      <td className="monospace">{c.client_bssid || "—"}</td>
-                      <td>{c.signal ?? 0} dBm</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="table-wrap">
+                <table className="mat">
+                  <thead><tr><th>MAC</th><th>SSID</th><th>BSSID</th><th>Signal</th></tr></thead>
+                  <tbody>
+                    {clients.map((c) => (
+                      <tr key={c.client_mac}>
+                        <td className="monospace">{c.client_mac}</td>
+                        <td>{c.client_ssid || "—"}</td>
+                        <td className="monospace">{c.client_bssid || "—"}</td>
+                        <td>{c.signal ?? 0} dBm</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </Card>
 
@@ -175,6 +179,7 @@ export function DashboardPage() {
               <>
                 <div className="chart-wrap" style={{ height: 210 }}>
                   <DoughnutChart
+                    key={theme}
                     labels={["Access Points", "Associated Clients", "Unassociated"]}
                     values={[summary.numAps, summary.numAssociatedClients, Math.max(0, summary.numUnassociatedClients)]}
                     colors={["#43a047", "#1e88e5", "#8e24aa"]}
@@ -190,7 +195,7 @@ export function DashboardPage() {
                     <div className="divider" />
                     <div className="small muted" style={{ marginBottom: 6 }}>Encryption</div>
                     <div className="chart-wrap" style={{ height: 140 }}>
-                      <BarChart labels={encLabels} values={encValues} color="#1e88e5" />
+                      <BarChart key={theme} labels={encLabels} values={encValues} color="#1e88e5" />
                     </div>
                   </>
                 )}

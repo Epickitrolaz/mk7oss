@@ -207,3 +207,47 @@ Not tested on physical hardware yet. The remaining hardware-only risks are
 the MT7603 calibration/MAC from the factory partition and USB radio
 enumeration; the image keeps the official DTS and `kmod-mt7603`,
 `kmod-mt7601u`, `kmod-mt76x2u` drivers for those.
+
+## 10. UI refresh
+
+The React UI was reworked and verified in a local `mk7d --mock` instance with
+Playwright at desktop (1440×900 and 2560×1440) and phone (390×844) sizes:
+
+* **Dark mode**: toolbar switch and Settings → Appearance toggle. The choice
+  is stored in UCI (`system.mk7oss_theme`) through
+  `GET/PUT /api/settings/ui/theme`; there is no theme cookie. The UI fetches
+  the device value before painting, so the login and setup screens open in the
+  saved theme. Reloading after switching returned `dark`, and the API read
+  back the same value.
+* **Notifications**: the activity banner now uses the notification's
+  `displayed` flag. Showing it writes `displayed=1` on the device and a
+  dismissal marks it read; the banner no longer reappears on the next poll or
+  after a reload. (`PUT /api/notifications/{id}/displayed` previously matched
+  the read action because the route has no second path parameter; fixed.)
+* **Login/setup logo**: the login logo is centred with a flex wrapper and the
+  setup wizard has a centred logo above its card. Measured centres match the
+  card centre exactly.
+* **Mobile**: below 760 px the side navigation becomes a fixed bottom bar,
+  the toolbar brand text hides, card padding shrinks, page tabs scroll
+  horizontally, dialogs and tables stay inside the viewport, and the document
+  has no horizontal overflow (`scrollWidth == innerWidth` at 390 px).
+* **Large displays**: page content is capped at 1900 px and centred, with
+  wider grid spacing and larger metrics above 1600 px.
+* **Hak5 options**: Cloud C2 was removed from Networking and Advanced, and
+  the remaining documentation links point at the MK7OSS project instead of
+  Hak5.
+* **Icons**: several newer Material Icons ligatures (`dark_mode`,
+  `light_mode`, `terminal`, `menu_book`, `logout`, `radar`, `grid_view`) are
+  not in the bundled icon font and rendered as text/blank. They were replaced
+  with glyphs present in the font (sun/moon, code, library, exit, antenna,
+  dashboard), so every toolbar and menu icon now measures one glyph.
+* **Diagnostics**: `/etc/pineapple/diagnostics.sh` is shipped again and the
+  handler falls back to an inline collector if the script is missing; the
+  `completed` flag is now backed by `/tmp/mk7diag.done`. A mock run produced
+  ~24 KB of output and reported `completed: true`.
+
+Screenshots: [dark dashboard](screens/mk7oss-dark-desktop.png),
+[dark mobile](screens/mk7oss-dark-mobile.png),
+[dark settings](screens/mk7oss-dark-settings.png),
+[login](screens/mk7oss-login-dark.png),
+[setup](screens/mk7oss-setup-dark.png).
