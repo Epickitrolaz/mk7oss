@@ -329,16 +329,42 @@ Screenshot: [root shells on phone](screens/mk7oss-terminal-mobile.png).
 * **Client-mode scan**: `iw dev wlan2 scan` returns `Resource busy (-16)`
   on the emulator (and exits immediately on hardware while scanning is held
   by wpa_supplicant), so the old handler returned 0 networks in ~100 ms.
-  The scan handler now brings the interface up, tries `iw scan`, then falls
-  back to `iw scan dump` and other interfaces; it parses frequency to channel
-  and deduplicates BSSIDs. Live emulator scan returned 2 networks in 0.12 s
-  instead of an empty list.
-* **Internet uplink**: `wcli` now uses `option device wlan2`, is added to the
+  The scan handler now ensures the client STA section exists and is enabled,
+  brings `wlan2` up, tries `iw scan`, then falls back to `iw scan dump`
+  (polling briefly for the supplicant's first scan cache). It also:
+  - keeps `wlan2` enabled on Disconnect using an idle SSID instead of an
+    empty SSID (an empty STA SSID wildcard-connected to open APs) and never
+    removes the interface needed for scanning
+  - filters discovered BSSes to the bands the client radio actually supports
+    (from `iw phy` for `wlan2`, with UCI radio fallback), so a 2.4 GHz-only
+    or 5 GHz-only client radio cannot offer unconnectable APs
+  - parses RSN authentication suites (PSK, SAE/WPA3, OWE, 802.1X) and
+    deduplicates BSSIDs
+* **Client connect**: after fixing the association race, the old
+  `ifup wcli` call was found to tear down the freshly associated `wlan2`
+  link a few seconds later (`reason=3 locally_generated`) and stop DHCP.
+  The handler now lets netifd start `wcli` automatically when the link
+  comes up, reloads only the client radio (`wifi reload <radio>`), waits for
+  the generated `wpa_supplicant` config, and detects `CTRL-EVENT-CONNECTED`
+  from the log rather than trusting an in-progress association. It retries a
+  failed attempt once and reports real failure reasons (wrong password,
+  network not found, 4-way handshake timeout, radio failure).
+* **Internet uplink**: `wcli` uses `option device wlan2`, is added to the
   WAN firewall zone with masq/mtu_fix when `allow_egress` is enabled (default),
   and `allow_egress` is separate from the management `allow_wan` flag.
   `apply-egress.sh` runs from `mk7oss-defaults` (now S18, before firewall).
-  Client connect waits up to 15 s for association, runs `ifup wcli`, and
-  waits for a DHCP address.
+  If DHCP has not supplied an address yet, connect returns a warning instead
+  of a false success, and the UI shows Connecting spinner/button state.
+* **Emulator verification (Alpha 4 fixes)**:
+  - scan from a disabled/absent client interface re-enables `wlan2` and
+    returns both emulated APs
+  - connect to WPA2 `Pineapple_0000`: ~12 s, IP `172.16.42.110/24`, still
+    connected after 3 s
+  - disconnect → immediate scan → connect: ~12 s with DHCP and stable link
+  - wrong password: fails in ~26 s with “wrong password or incompatible
+    Wi-Fi security”; correct password recovers in ~8 s with DHCP
+  - open `Pineapple_Open`: ~6.5 s with DHCP
+  - repeated connect to the same AP/config returns immediately (~0.4 s)
 * **OTA**: `/api/settings/update/refresh` queries the public releases-only
   repository, chooses Stable (non-prerelease) or Alpha (prerelease), extracts
   `SHA256:` from the release body, and caches the selection in
