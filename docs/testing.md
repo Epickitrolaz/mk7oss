@@ -322,3 +322,30 @@ Screenshots: [running tasks](screens/mk7oss-tasks-live.png),
     terminal resize control messages
 
 Screenshot: [root shells on phone](screens/mk7oss-terminal-mobile.png).
+
+
+## 13. OTA updates and client uplink
+
+* **Client-mode scan**: `iw dev wlan2 scan` returns `Resource busy (-16)`
+  on the emulator (and exits immediately on hardware while scanning is held
+  by wpa_supplicant), so the old handler returned 0 networks in ~100 ms.
+  The scan handler now brings the interface up, tries `iw scan`, then falls
+  back to `iw scan dump` and other interfaces; it parses frequency to channel
+  and deduplicates BSSIDs. Live emulator scan returned 2 networks in 0.12 s
+  instead of an empty list.
+* **Internet uplink**: `wcli` now uses `option device wlan2`, is added to the
+  WAN firewall zone with masq/mtu_fix when `allow_egress` is enabled (default),
+  and `allow_egress` is separate from the management `allow_wan` flag.
+  `apply-egress.sh` runs from `mk7oss-defaults` (now S18, before firewall).
+  Client connect waits up to 15 s for association, runs `ifup wcli`, and
+  waits for a DHCP address.
+* **OTA**: `/api/settings/update/refresh` queries the public releases-only
+  repository, chooses Stable (non-prerelease) or Alpha (prerelease), extracts
+  `SHA256:` from the release body, and caches the selection in
+  `/tmp/mk7_update.json`. `POST /api/settings/update/download` downloads to
+  `/tmp/webupgrade.bin`, checks asset size and SHA256, and the existing apply
+  endpoint runs `sysupgrade -n`. The UI has Stable/Alpha selection, Check for
+  Updates, release notes, checksum and Download & Install.
+* Local OTA test: a release feed with a verified 6.8 MB image was served on
+  the host; refresh found it, download verified SHA256, apply rebooted the
+  emulator onto the same image, and the overlay/setup state survived.

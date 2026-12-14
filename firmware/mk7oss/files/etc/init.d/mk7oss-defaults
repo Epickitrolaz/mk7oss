@@ -4,7 +4,7 @@
 # The eMMC overlay survives firmware upgrades, so first-boot uci-defaults can
 # be hidden by overlay whiteouts after a new squashfs is flashed.  This script
 # runs from /etc/rc.d before network/wpad and is idempotent.
-START=19
+START=18
 
 apply() {
 	# Management network: 172.16.42.1 on the Ethernet port.
@@ -21,6 +21,7 @@ apply() {
 	fi
 	uci set network.wcli='interface'
 	uci set network.wcli.ifname='wlan2'
+	uci set network.wcli.device='wlan2'
 	uci set network.wcli.proto='dhcp'
 	uci set network.wcli.dns='1.1.1.1'
 	uci changes network | grep -q . && uci commit network
@@ -55,6 +56,12 @@ apply() {
 	if [ ! -f /etc/config/wireless ] && command -v wifi >/dev/null 2>&1; then
 		/sbin/wifi config >/dev/null 2>&1 || true
 	fi
+
+	# Firewall NAT/client egress must be ready before firewall starts.
+	[ -x /etc/pineapple/apply-egress.sh ] && /etc/pineapple/apply-egress.sh
+
+	# Remove the old S19 symlink from persistent overlays.
+	rm -f /etc/rc.d/S19mk7oss-defaults
 	return 0
 }
 

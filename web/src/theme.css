@@ -749,3 +749,15 @@ table.mat .empty-row td { text-align: center; color: var(--text-2); font-style: 
   .shell-mini-main { height: 46px; }
   .shell-icon-btn { width: 40px; height: 40px; }
 }
+
+
+.update-box {
+  margin-top: 12px; padding: 12px; border: 1px solid var(--divider);
+  border-radius: 8px; background: var(--surface-2);
+}
+.update-title { font-size: 15px; font-weight: 500; margin-bottom: 2px; }
+.update-notes {
+  margin: 10px 0 6px; max-height: 180px; overflow: auto; white-space: pre-wrap;
+  font-size: 12px; padding: 8px; border: 1px solid var(--divider); border-radius: 6px;
+}
+.update-sha { word-break: break-all; }

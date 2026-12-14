@@ -105,6 +105,35 @@ bin/targets/ramips/mt76x8/openwrt-ramips-mt76x8-hak5_wifi-pineapple-mk7-squashfs
    needs `__skb_ext_put`; this also matches the vendor kernel. The firmware
    itself does not include hwsim.
 
+## OTA updates
+
+Settings → Advanced → Firmware checks GitHub Releases in the
+`Epickitrolaz/mk7oss` repository:
+
+* **Stable** selects the newest non-prerelease release with a
+  `*sysupgrade.bin` asset.
+* **Alpha** selects the newest prerelease with a `*sysupgrade.bin` asset.
+* The release body must contain a `SHA256: <hex>` line. The OTA client
+  downloads the asset, verifies its size and SHA256, then runs
+  `sysupgrade -n`.
+* If no matching release exists (currently Stable), refresh returns
+  `available: false` and the UI shows "No firmware available".
+* The feed URL can be overridden for local testing with
+  `/etc/pineapple/update_url`.
+
+Client-mode internet uplink uses the `wlan2` client interface, `wcli` DHCP,
+and the WAN firewall zone. `allow_egress` is enabled by default and
+`/etc/pineapple/apply-egress.sh` adds `wcli` to the WAN zone with masq/mtu_fix.
+OTA needs working uplink DNS/routing.
+
+Releases are published with:
+
+```sh
+gh release create vX.Y.Z-alpha.N --prerelease \
+  --title "MK7OSS X.Y.Z Alpha N" --notes-file notes.md \
+  firmware/out/MK7OSS-2.1.3-mk7-sysupgrade.bin
+```
+
 ## Runtime defaults
 
 `/etc/init.d/mk7oss-defaults` (START=19, shipped with an rc.d symlink) runs on

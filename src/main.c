@@ -70,6 +70,7 @@ static http_route routes[] = {
     R("POST", "/api/settings/update/reinstall", h_update_reinstall, A),
     R("*", "/api/settings/update/channel", h_update_channel, A),
     R("GET", "/api/settings/update/refresh", h_update_refresh, A),
+    R("POST", "/api/settings/update/download", h_update_download, A),
     R("POST", "/api/settings/ui/oui/download", h_oui_download, A),
 
     /* settings */

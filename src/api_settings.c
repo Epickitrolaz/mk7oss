@@ -460,15 +460,18 @@ int h_settings_egress(http_req *req, http_res *res)
 {
     if (!strcmp(req->method, "GET")) {
         jval *o = json_obj();
-        json_obj_setbool(o, "enabled", fw_flag("allow_wan"));
+        json_obj_setbool(o, "enabled", fw_flag("allow_egress"));
         http_send_json(req, res, 200, o);
         return 0;
     }
     jval *body = json_parse(req->body, req->body_len);
     int en = body ? json_getb(body, "enabled", 1) : 1;
-    fw_write("allow_wan", en);
+    fw_write("allow_egress", en);
     json_free(body);
-    if (!is_mock()) run_q("/etc/init.d/firewall restart >/dev/null 2>&1");
+    if (!is_mock()) {
+        run_q("/etc/pineapple/apply-egress.sh >/dev/null 2>&1");
+        run_q("/etc/init.d/firewall restart >/dev/null 2>&1");
+    }
     http_send_json(req, res, 200, json_ok());
     return 0;
 }
@@ -591,52 +594,103 @@ int h_settings_recon_interface(http_req *req, http_res *res)
 }
 
 /* ---------------- client mode ---------------- */
+static int parse_iw_scan_text(const char *out, jval *arr, char seen[256][18], int *nseen)
+{
+    if (!out) return 0;
+    char *copy = xstrdup(out);
+    char *p = copy;
+    jval *cur = NULL;
+    while (*p) {
+        char *nl = strchr(p, '\n');
+        if (nl) *nl = 0;
+        char *l = str_trim(p);
+        if (str_startswith(l, "BSS ")) {
+            char bssid[32] = "";
+            sscanf(l + 4, "%31s", bssid);
+            char *br = strchr(bssid, '(');
+            if (br) *br = 0;
+            cur = NULL;
+            if (*bssid && *nseen < 256) {
+                int dup = 0;
+                for (int i = 0; i < *nseen; i++)
+                    if (str_eq(seen[i], bssid)) { dup = 1; break; }
+                if (!dup) {
+                    snprintf(seen[(*nseen)++], 18, "%.17s", bssid);
+                    cur = json_obj();
+                    json_obj_setstr(cur, "bssid", bssid);
+                    json_obj_setstr(cur, "ssid", "");
+                    json_obj_setint(cur, "signal", -100);
+                    json_obj_setstr(cur, "encryption", "none");
+                    json_obj_setstr(cur, "password", "");
+                    json_obj_setbool(cur, "hidden", 0);
+                    json_obj_setint(cur, "channel", 0);
+                    json_arr_add(arr, cur);
+                }
+            }
+        } else if (cur) {
+            if (str_startswith(l, "signal:")) {
+                json_obj_setint(cur, "signal", atoi(str_trim(l + 7)));
+            } else if (str_startswith(l, "SSID:")) {
+                const char *ssid = str_trim(l + 5);
+                if (ssid[0] && strncmp(ssid, "\\x00", 4) != 0)
+                    json_obj_setstr(cur, "ssid", ssid);
+            } else if (str_startswith(l, "freq:")) {
+                int freq = atoi(str_trim(l + 5));
+                int ch = 0;
+                if (freq >= 2412 && freq <= 2484) ch = (freq - 2407) / 5;
+                else if (freq >= 5000 && freq <= 5900) ch = (freq - 5000) / 5;
+                if (ch) json_obj_setint(cur, "channel", ch);
+            } else if (str_startswith(l, "DS Parameter set: channel")) {
+                char *c = strchr(l, ':');
+                if (c) json_obj_setint(cur, "channel", atoi(c + 1));
+            } else if (str_startswith(l, "RSN:") || str_startswith(l, "WPA:")) {
+                json_obj_setstr(cur, "encryption", "psk2+ccmp");
+            } else if (str_startswith(l, "capability:") && strstr(l, "Privacy")) {
+                if (str_eq(json_gets(cur, "encryption", "none"), "none"))
+                    json_obj_setstr(cur, "encryption", "wep");
+            }
+        }
+        if (!nl) break;
+        p = nl + 1;
+    }
+    free(copy);
+    return 0;
+}
+
+static int scan_one_interface(const char *iface, jval *arr, char seen[256][18], int *nseen)
+{
+    if (!if_nametoindex(iface)) return 0;
+    char *cmd = xasprintf("ip link set dev %s up 2>/dev/null; "
+                          "iw dev %s scan 2>/dev/null", iface, iface);
+    char *out = NULL;
+    run_shell(cmd, &out, NULL, 15000);
+    free(cmd);
+    int before = json_len(arr);
+    parse_iw_scan_text(out, arr, seen, nseen);
+    free(out);
+    if (json_len(arr) > before) return 1;
+    /* An active scan returns EBUSY while wpa_supplicant or the radio is
+       already scanning; the cached scan dump still contains valid BSSes. */
+    cmd = xasprintf("iw dev %s scan dump 2>/dev/null", iface);
+    out = NULL;
+    run_shell(cmd, &out, NULL, 5000);
+    free(cmd);
+    parse_iw_scan_text(out, arr, seen, nseen);
+    free(out);
+    return json_len(arr) > before;
+}
+
 int h_settings_clientmode_scan(http_req *req, http_res *res)
 {
     jval *arr = json_arr();
-    char *out = NULL;
-    if (!is_mock()) run_shell("iw dev wlan2 scan 2>/dev/null", &out, NULL, 30000);
-    if (out) {
-        char *p = out;
-        jval *cur = NULL;
-        while (*p) {
-            char *nl = strchr(p, '\n');
-            if (nl) *nl = 0;
-            char *l = str_trim(p);
-            if (str_startswith(l, "BSS ")) {
-                if (cur) json_arr_add(arr, cur);
-                cur = json_obj();
-                char bssid[32] = "";
-                sscanf(l + 4, "%31s", bssid);
-                char *br = strchr(bssid, '(');
-                if (br) *br = 0;
-                json_obj_setstr(cur, "bssid", bssid);
-                json_obj_setstr(cur, "ssid", "");
-                json_obj_setint(cur, "signal", -100);
-                json_obj_setstr(cur, "encryption", "none");
-                json_obj_setstr(cur, "password", "");
-                json_obj_setbool(cur, "hidden", 0);
-                json_obj_setint(cur, "channel", 0);
-            } else if (cur) {
-                if (str_startswith(l, "signal:")) {
-                    json_obj_setint(cur, "signal", atoi(str_trim(l + 7)));
-                } else if (str_startswith(l, "SSID:")) {
-                    json_obj_setstr(cur, "ssid", str_trim(l + 5));
-                } else if (str_startswith(l, "DS Parameter set: channel")) {
-                    char *c = strchr(l, ':');
-                    if (c) json_obj_setint(cur, "channel", atoi(c + 1));
-                } else if (str_startswith(l, "RSN:") || str_startswith(l, "WPA:")) {
-                    json_obj_setstr(cur, "encryption", "psk2+ccmp");
-                } else if (str_startswith(l, "capability:") && strstr(l, "Privacy")) {
-                    if (str_eq(json_gets(cur, "encryption", "none"), "none"))
-                        json_obj_setstr(cur, "encryption", "wep");
-                }
-            }
-            p = nl ? nl + 1 : NULL;
+    char seen[256][18];
+    int nseen = 0;
+    if (!is_mock()) {
+        const char *cands[] = { "wlan2", "wlan0", "wlan1", NULL };
+        for (int i = 0; cands[i]; i++) {
+            if (scan_one_interface(cands[i], arr, seen, &nseen)) break;
         }
-        if (cur) json_arr_add(arr, cur);
     }
-    free(out);
     jval *o = json_obj();
     json_obj_set(o, "results", arr);
     http_send_json(req, res, 200, o);
@@ -677,21 +731,38 @@ int h_settings_clientmode_connect(http_req *req, http_res *res)
     w->dirty = 1;
     uci_save(w);
     uci_free(w);
+    int connected = is_mock();
+    char *ip = NULL;
     if (!is_mock()) {
         run_q("wifi reload >/dev/null 2>&1");
-        sleep(3);
+        for (int i = 0; i < 15 && !connected; i++) {
+            sleep(1);
+            char *link = NULL;
+            run_shell("iw dev wlan2 link 2>/dev/null", &link, NULL, 4000);
+            connected = link && strstr(link, "Connected");
+            free(link);
+        }
+        if (connected) {
+            run_q("ifup wcli >/dev/null 2>&1");
+            for (int i = 0; i < 12; i++) {
+                ip = iface_ip("wlan2");
+                if (ip && *ip) break;
+                free(ip);
+                ip = NULL;
+                sleep(1);
+            }
+        }
     }
-    char *link = NULL;
-    if (!is_mock()) run_shell("iw dev wlan2 link 2>/dev/null", &link, NULL, 6000);
-    int connected = link && strstr(link, "Connected");
-    free(link);
     json_free(body);
     if (connected || is_mock()) {
         notify("Settings", 4, "Client Mode Connected");
-        http_send_json(req, res, 200, json_ok());
+        jval *o = json_ok();
+        if (ip && *ip) json_obj_setstr(o, "ip", ip);
+        http_send_json(req, res, 200, o);
     } else {
         http_send_json(req, res, 500, json_err_obj("Failed to connect"));
     }
+    free(ip);
     return 0;
 }
 
