@@ -146,6 +146,7 @@ export function SettingsNetworkingPage() {
   const [scanResults, setScanResults] = useState<any[]>([]);
   const [scanning, setScanning] = useState(false);
   const [scanned, setScanned] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [selectedAp, setSelectedAp] = useState<any>(null);
   const [password, setPassword] = useState("");
   const [hostname, setHostname] = useState("");
@@ -202,15 +203,21 @@ export function SettingsNetworkingPage() {
     }
   };
   const connect = async () => {
-    if (!selectedAp) return;
+    if (!selectedAp || connecting) return;
+    setConnecting(true);
     try {
       await post("/api/settings/networking/clientmode/connect", {
-        ssid: selectedAp.ssid, bssid: selectedAp.bssid, password: password || selectedAp.password,
-        encryption: selectedAp.encryption, hidden: !!selectedAp.hidden, interface: "wlan2",
+        ssid: selectedAp.ssid, bssid: selectedAp.bssid, channel: selectedAp.channel,
+        password: password || selectedAp.password, encryption: selectedAp.encryption,
+        hidden: !!selectedAp.hidden, interface: "wlan2",
       });
       snack("Client Mode Connected");
-      load();
-    } catch (e: any) { snack(e.message, true); }
+      await load();
+    } catch (e: any) {
+      snack(e.message, true);
+    } finally {
+      setConnecting(false);
+    }
   };
   const disconnect = async () => {
     try { await post("/api/settings/networking/clientmode/disconnect", {}); snack("Client Mode Disconnected"); load(); }
@@ -256,10 +263,18 @@ export function SettingsNetworkingPage() {
             </div>
           )}
           {selectedAp && <Field label="Password" value={password} onChange={setPassword} type="password" />}
+          {connecting && (
+            <div className="scan-status">
+              <span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} />
+              Connecting to {selectedAp?.ssid || "network"}…
+            </div>
+          )}
           <div className="row end">
             {clientStatus?.connected
-              ? <button className="btn btn-danger" onClick={disconnect}>Disconnect</button>
-              : <button className="btn btn-primary" onClick={connect} disabled={!selectedAp}>Connect</button>}
+              ? <button className="btn btn-danger" onClick={disconnect} disabled={connecting}>Disconnect</button>
+              : <button className="btn btn-primary" onClick={connect} disabled={!selectedAp || connecting}>
+                  {connecting ? "Connecting…" : "Connect"}
+                </button>}
           </div>
         </Card>
 

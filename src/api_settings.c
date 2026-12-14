@@ -657,6 +657,37 @@ static int parse_iw_scan_text(const char *out, jval *arr, char seen[256][18], in
     return 0;
 }
 
+static int iface_band_mask(const char *iface)
+{
+    char *cmd = xasprintf("iw phy $(iw dev %s info 2>/dev/null | awk '/wiphy/{print \"phy\"$2}') info 2>/dev/null", iface);
+    char *out = NULL;
+    run_shell(cmd, &out, NULL, 6000);
+    free(cmd);
+    int mask = 0;
+    if (out) {
+        if (strstr(out, "Band 1:")) mask |= 2; /* 2.4 GHz */
+        if (strstr(out, "Band 2:")) mask |= 1; /* 5 GHz */
+    }
+    free(out);
+    return mask ? mask : 3;
+}
+
+static void filter_scan_band(jval *arr, int mask)
+{
+    if (!arr || arr->t != JARR || mask == 3) return;
+    size_t n = 0;
+    for (size_t i = 0; i < arr->u.a.n; i++) {
+        jval *v = arr->u.a.v[i];
+        int ch = (int)json_geti(v, "channel", 0);
+        int ok = ch <= 0 ||
+                 (ch <= 14 && (mask & 2)) ||
+                 (ch > 14 && (mask & 1));
+        if (ok) arr->u.a.v[n++] = v;
+        else json_free(v);
+    }
+    arr->u.a.n = n;
+}
+
 static int scan_one_interface(const char *iface, jval *arr, char seen[256][18], int *nseen)
 {
     if (!if_nametoindex(iface)) return 0;
@@ -690,6 +721,7 @@ int h_settings_clientmode_scan(http_req *req, http_res *res)
         for (int i = 0; cands[i]; i++) {
             if (scan_one_interface(cands[i], arr, seen, &nseen)) break;
         }
+        filter_scan_band(arr, iface_band_mask("wlan2"));
     }
     jval *o = json_obj();
     json_obj_set(o, "results", arr);
@@ -706,6 +738,15 @@ int h_settings_clientmode_connect(http_req *req, http_res *res)
     const char *pass = json_gets(body, "password", "");
     const char *enc = json_gets(body, "encryption", "none");
     int hidden = json_getb(body, "hidden", 0);
+    int channel = (int)json_geti(body, "channel", 0);
+    if (channel > 0) {
+        int mask = iface_band_mask("wlan2");
+        if (!((channel <= 14 && (mask & 2)) || (channel > 14 && (mask & 1)))) {
+            json_free(body);
+            http_send_json(req, res, 400, json_err_obj("Selected network is on a band not supported by wlan2"));
+            return 0;
+        }
+    }
     uci_package *w = uci_load("wireless");
     uci_section *sec = NULL;
     for (uci_section *s = w->sections; s; s = s->next) {
@@ -715,8 +756,16 @@ int h_settings_clientmode_connect(http_req *req, http_res *res)
         }
     }
     if (!sec) {
+        const char *dev = "radio2";
+        uci_section *found = uci_find(w, "radio2");
+        if (!found) {
+            uci_section *last = NULL;
+            for (uci_section *s = w->sections; s; s = s->next)
+                if (str_eq(s->type, "wifi-device")) last = s;
+            if (last && last->name) dev = last->name;
+        }
         sec = uci_add(w, "wifi-iface", NULL);
-        uci_sec_set(sec, "device", "radio0");
+        uci_sec_set(sec, "device", dev);
         uci_sec_set(sec, "ifname", "wlan2");
         uci_sec_set(sec, "network", "wcli");
         uci_sec_set(sec, "mode", "sta");
@@ -799,7 +848,9 @@ int h_settings_clientmode_status(http_req *req, http_res *res)
             if (p) {
                 p += 5;
                 char *e = strchr(p, '\n');
-                ssid = xstrdup(e ? xstrndup(p, (size_t)(e - p)) : p);
+                char *raw = e ? xstrndup(p, (size_t)(e - p)) : xstrdup(p);
+                ssid = xstrdup(str_trim(raw));
+                free(raw);
             }
             ip = iface_ip("wlan2");
         }
