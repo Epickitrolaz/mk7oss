@@ -76,7 +76,8 @@ static void *scan_thread(void *arg)
     if (!is_mock()) fd = wifi_open_monitor(iface);
     if (fd < 0) LOGW("recon: cannot open monitor %s", iface);
     int channels[64];
-    int nch = hop_channels(g_band, channels, 64);
+    int scan_band = g_band;
+    int nch = hop_channels(scan_band, channels, 64);
     if (!nch) { channels[0] = 1; nch = 1; }
 
     if (!is_mock() && nch) wifi_set_channel(iface, channels[0]);
@@ -116,7 +117,7 @@ static void *scan_thread(void *arg)
                 store_scan_update(&s);
             }
         }
-        if (!fd) {
+        if (fd < 0) {
             struct timespec ts = {0, 100 * 1000 * 1000};
             nanosleep(&ts, NULL);
             continue;
@@ -130,6 +131,10 @@ static void *scan_thread(void *arg)
         frames++;
         wifi_frame f;
         if (wifi_parse(buf, (size_t)n, &f)) continue;
+        /* A monitor VIF that cannot leave its current band may still report
+           frames from the other band.  Keep 2.4/5 GHz scans honest. */
+        if (scan_band == 0 && f.channel > 14) continue;
+        if (scan_band == 1 && f.channel < 15) continue;
         if (f.type == 0 && (f.subtype == 8 || f.subtype == 5)) {
             beacons++;
             char bssid[18];
@@ -212,9 +217,14 @@ int recon_running(void)
 int recon_start(jval *settings, char *err, size_t errlen)
 {
     if (recon_running()) { snprintf(err, errlen, "Scan already running"); return -1; }
-    int duration = (int)json_geti(settings, "scan_time", 30);
-    if (json_get(settings, "scanDuration"))
+    int duration;
+    if (json_get(settings, "scan_time"))
+        duration = (int)json_geti(settings, "scan_time", 30);
+    else if (json_get(settings, "scanDuration"))
         duration = (int)json_geti(settings, "scanDuration", 30);
+    else
+        duration = 30;
+    if (json_getb(settings, "continuous", 0)) duration = 0;
     int band = (int)json_geti(settings, "band", 0);
     const char *bands = json_gets(settings, "band", NULL);
     if (bands) band = atoi(bands);

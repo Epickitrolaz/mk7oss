@@ -153,6 +153,8 @@ def main():
     c.ok(v.get("success") is True, "pineap settings update", v)
     st, v = c.call("GET", "/api/pineap/summary")
     c.ok(v.get("karmaNetwork") == "on" and "ssidFilterLen" in v, "summary reflects karma", v)
+    st, v = c.call("GET", "/api/pineap/enterprise/cert")
+    c.ok(st == 200 and "installed" in v and "generating" in v, "enterprise cert status", v)
 
     st, v = c.call("GET", "/api/pineap/ssids")
     c.ok(isinstance(v.get("ssids"), str), "ssid pool is a string", v)
@@ -208,6 +210,13 @@ def main():
     c.ok(v.get("scanRunning") is False and "scanPercent" in v, "recon idle", v)
     st, v = c.call("GET", "/api/recon/capabilities")
     c.ok(v.get("fiveGhz") is True, "recon capabilities", v)
+    st, v = c.call("POST", "/api/recon/start",
+                   {"live": False, "autoHandshake": False, "scan_time": 0,
+                    "continuous": True, "band": "0"})
+    c.ok(st == 200 and v.get("continuous") is True and v.get("scanDuration") == 0,
+         "continuous recon start", v)
+    c.call("POST", "/api/recon/stop", {})
+    time.sleep(0.4)
     st, v = c.call("POST", "/api/recon/start",
                    {"live": False, "autoHandshake": False, "scan_time": 1, "band": "0"})
     c.ok(st == 200 and v.get("scanRunning") is True and "scanID" in v, "recon start", v)

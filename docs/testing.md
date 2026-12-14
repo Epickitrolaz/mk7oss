@@ -258,3 +258,39 @@ Screenshots: [dark dashboard](screens/mk7oss-dark-desktop.png),
 [dark settings](screens/mk7oss-dark-settings.png),
 [login](screens/mk7oss-login-dark.png),
 [setup](screens/mk7oss-setup-dark.png).
+
+## 11. UI polish (layout, tasks, recon)
+
+Second pass over the phone layout and live task feedback:
+
+* **Campaign FAB**: on phones the floating add button now sits 14 px above
+  the bottom navigation instead of underneath it.
+* **Subtabs**: `PageTabs` now uses React Router's location instead of
+  `window.location.pathname` (which is always `/` under HashRouter), so
+  exactly one top tab is highlighted. The tab strip scrolls the active tab
+  into view after navigation instead of jumping back to `scrollLeft=0`.
+* **Running tasks**: the notification sheet has a "Running tasks" section fed
+  by `/api/recon/status`, `/api/pineap/handshakes/check` and the new
+  `generating` flag on `/api/pineap/enterprise/cert`. It shows scan ID, band,
+  continuous/duration, percentage, handshake capture and certificate
+  generation. A pulsing dot on the bell indicates activity even with no
+  unread notifications.
+* **Enterprise certificate**: generation now uses `px5g-wolfssl` (small, no
+  OpenSSL CLI dependency) and leaves a `/tmp/mk7cert.pending` marker for five
+  seconds so the task is visible. A live run generated a valid certificate
+  and changed the task from `generating: true` to `installed: true`.
+* **Continuous recon**: the UI sends an explicit `continuous` flag and the
+  backend prefers `scan_time` over stale `scanDuration`; a live continuous
+  scan was still running after 45 s and reported `scanDuration: 0`. The mock
+  scanner also had a `fd == 0` check that made mock scans exit immediately
+  (`-1` is truthy); fixed to `fd < 0`.
+* **Band filtering**: 2.4 GHz-only and 5 GHz-only scans now discard frames
+  whose radiotap channel is in the other band. This prevents 5 GHz BSSes from
+  appearing in a 2.4 GHz scan when the monitor VIF cannot leave its current
+  band (the emulator's hwsim monitor currently starts on a 5 GHz radio).
+* **Dialogs**: desktop dialogs have a fixed header, scrollable body, bordered
+  action bar and aligned close button. On phones they become bottom sheets
+  with rounded top corners, safe-area padding and a slide-up animation.
+
+Screenshots: [running tasks](screens/mk7oss-tasks-live.png),
+[campaign FAB on phone](screens/mk7oss-campaigns-mobile.png).

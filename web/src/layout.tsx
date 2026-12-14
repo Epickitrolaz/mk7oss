@@ -18,6 +18,20 @@ type Notification = {
   displayed?: boolean; read?: boolean; timestamp?: number;
 };
 
+type ReconStatus = {
+  scanRunning: boolean; captureRunning: boolean; continuous: boolean;
+  scanPercent: number; scanID: number; scanDuration: number; band: number;
+};
+type CertStatus = { installed: boolean; generating?: boolean };
+type RunningTask = {
+  id: string; kind: "scan" | "handshake" | "cert";
+  title: string; detail?: string; progress?: number;
+};
+
+function bandLabel(band: number) {
+  return band === 1 ? "5 GHz" : band === 2 ? "2.4 + 5 GHz" : "2.4 GHz";
+}
+
 export function Layout() {
   const { status, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -26,6 +40,7 @@ export function Layout() {
   const snack = useSnack();
   const [expanded, setExpanded] = useState(() => localStorage.getItem("mk7_sidenav") === "1");
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [tasks, setTasks] = useState<RunningTask[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showConsole, setShowConsole] = useState(false);
@@ -56,8 +71,34 @@ export function Layout() {
     } catch { /* ignore */ }
   };
 
-  useEffect(() => { loadNotifications(); }, []);
+  const loadTasks = async () => {
+    const next: RunningTask[] = [];
+    try {
+      const s = await get<ReconStatus>("/api/recon/status");
+      if (s.scanRunning) {
+        next.push({
+          id: "recon-scan", kind: "scan",
+          title: `Recon scan #${s.scanID}`,
+          detail: `${bandLabel(s.band)}${s.continuous ? " · continuous" : ` · ${s.scanDuration}s scan`}`,
+          progress: s.continuous ? undefined : s.scanPercent,
+        });
+      }
+      if (s.captureRunning) {
+        next.push({ id: "handshake", kind: "handshake", title: "Capturing handshake", detail: "Waiting for EAPOL frames" });
+      }
+    } catch { /* ignore */ }
+    try {
+      const c = await get<CertStatus>("/api/pineap/enterprise/cert");
+      if (c.generating) {
+        next.push({ id: "cert", kind: "cert", title: "Generating enterprise certificate", detail: "RSA 2048-bit · self-signed" });
+      }
+    } catch { /* ignore */ }
+    setTasks(next);
+  };
+
+  useEffect(() => { loadNotifications(); loadTasks(); }, []);
   useInterval(loadNotifications, 7000);
+  useInterval(loadTasks, 3000);
 
   useEffect(() => {
     localStorage.setItem("mk7_sidenav", expanded ? "1" : "0");
@@ -160,8 +201,9 @@ export function Layout() {
           title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
           <Icon name={theme === "dark" ? "brightness_7" : "brightness_4"} />
         </button>
-        <button className="toolbar-btn" onClick={() => setShowNotifications(true)} aria-label="Notifications">
+        <button className="toolbar-btn" onClick={() => setShowNotifications(true)} aria-label="Notifications and running tasks">
           <Icon name="notifications" />
+          {tasks.length > 0 && <span className="task-live-dot" />}
           {unread > 0 && <span className="badge">{unread > 99 ? "99+" : unread}</span>}
         </button>
         <button className="toolbar-btn" onClick={() => setShowAbout(true)} aria-label="About">
@@ -203,13 +245,38 @@ export function Layout() {
       </main>
 
       {showNotifications && (
-        <Dialog title="Notifications" onClose={() => setShowNotifications(false)}
+        <Dialog title="Notifications" subtitle={tasks.length ? `${tasks.length} task${tasks.length === 1 ? "" : "s"} running` : undefined}
+          onClose={() => setShowNotifications(false)}
           actions={<>
-            <button className="btn btn-flat" onClick={clearNotifications}>Clear all</button>
-            <button className="btn btn-flat" onClick={markAllRead}>Mark all read</button>
+            {notifications.length > 0 && <button className="btn btn-flat" onClick={clearNotifications}>Clear all</button>}
+            {unread > 0 && <button className="btn btn-flat" onClick={markAllRead}>Mark all read</button>}
             <button className="btn" onClick={() => setShowNotifications(false)}>Close</button>
           </>}>
-          {notifications.length === 0 ? <div className="empty">No notifications.</div> : (
+          {tasks.length > 0 && (
+            <>
+              <div className="dialog-section-title">Running tasks</div>
+              <div className="task-list">
+                {tasks.map((t) => (
+                  <div className="task-item" key={t.id}>
+                    <span className={"task-icon task-icon-" + t.kind}>
+                      <Icon name={t.kind === "scan" ? "wifi" : "vpn_key"} />
+                    </span>
+                    <div className="task-body">
+                      <div className="task-title">{t.title}</div>
+                      {t.detail && <div className="task-meta">{t.detail}</div>}
+                      {t.progress != null && (
+                        <div className="progress task-progress"><i style={{ width: `${t.progress}%` }} /></div>
+                      )}
+                    </div>
+                    <span className="task-state">{t.progress != null ? `${t.progress}%` : "Running"}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="divider" />
+            </>
+          )}
+          {notifications.length === 0 && tasks.length === 0 ? <div className="empty">No notifications or running tasks.</div> : null}
+          {notifications.length > 0 && (
             <div className="notif-list">
               {notifications.map((n) => (
                 <div className="notif-item" key={n.id}>

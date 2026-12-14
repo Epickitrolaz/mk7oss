@@ -241,12 +241,13 @@ export function EvilWpaPage() {
 export function EnterprisePage() {
   const snack = useSnack();
   const [form, setForm] = useState<any>(null);
-  const [cert, setCert] = useState<{ installed: boolean }>({ installed: false });
+  const [cert, setCert] = useState<{ installed: boolean; generating?: boolean }>({ installed: false });
   const load = async () => {
     try { setForm(await get("/api/pineap/enterprise/settings")); } catch { /* ignore */ }
     try { setCert(await get("/api/pineap/enterprise/cert")); } catch { /* ignore */ }
   };
   useEffect(() => { load(); }, []);
+  useInterval(() => { if (cert.generating) load(); }, 2500);
   if (!form) return <div className="page"><PageTabs items={tabs} /><Empty>Loading…</Empty></div>;
   const ch = (k: string, v: any) => setForm({ ...form, [k]: v });
   const save = async () => {
@@ -277,7 +278,7 @@ export function EnterprisePage() {
           <Toggle checked={!!form.enabled} onChange={(v) => ch("enabled", v)} label="Enabled" />
           <Toggle checked={!!form.associations} onChange={(v) => ch("associations", v)} label="Allow associations" />
           <div className="row between">
-            <span>{cert.installed ? "Certificate installed" : "No certificate installed"}</span>
+            <span>{cert.installed ? "Certificate installed" : cert.generating ? "Generating certificate…" : "No certificate installed"}</span>
             {cert.installed
               ? <button className="btn btn-danger" onClick={removeCert}>Remove Certificate</button>
               : <button className="btn btn-primary" onClick={gen}>Generate Certificate</button>}

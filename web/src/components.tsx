@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Chart as ChartJS, ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend,
 } from "chart.js";
@@ -127,12 +127,29 @@ export function Toggle({ checked, onChange, label, disabled }: {
 }
 
 export function PageTabs({ items }: { items: { key: string; label: string; icon?: string; to: string; disabled?: boolean }[] }) {
+  const { pathname } = useLocation();
+  const navRef = useRef<HTMLElement>(null);
+
+  // Keep the selected tab visible when a page remounts.  Without this the
+  // horizontal tab strip starts at scrollLeft=0 after every navigation.
+  useEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>(".page-tab.active");
+    if (!nav || !active) return;
+    const left = active.offsetLeft;
+    const right = left + active.offsetWidth;
+    if (left < nav.scrollLeft || right > nav.scrollLeft + nav.clientWidth) {
+      nav.scrollTo({ left: Math.max(0, left - (nav.clientWidth - active.offsetWidth) / 2), behavior: "smooth" });
+    }
+  }, [pathname]);
+
   return (
-    <nav className="page-tabs">
+    <nav className="page-tabs" ref={navRef}>
       {items.map((t) => t.disabled ? (
         <span key={t.key} className="page-tab disabled">{t.icon && <Icon name={t.icon} />}{t.label}</span>
       ) : (
-        <Link key={t.key} to={t.to} className={"page-tab" + (isActive(t.to) ? " active" : "")}>
+        <Link key={t.key} to={t.to} aria-current={isActive(t.to, pathname) ? "page" : undefined}
+          className={"page-tab" + (isActive(t.to, pathname) ? " active" : "")}>
           {t.icon && <Icon name={t.icon} />}
           {t.label}
         </Link>
@@ -141,11 +158,11 @@ export function PageTabs({ items }: { items: { key: string; label: string; icon?
   );
 }
 
-function isActive(to: string) {
-  const path = location.pathname.replace(/\/$/, "");
+function isActive(to: string, pathname: string) {
+  const path = pathname.replace(/\/$/, "");
   const target = to.replace(/\/$/, "");
   if (target === "/" || target === "/dashboard") return path === "/" || path === "/dashboard";
-  return path === target || path.startsWith(target + "/");
+  return path === target;
 }
 
 export function InnerTabs({ value, onChange, items }: {
@@ -176,8 +193,10 @@ export function Dialog({ title, subtitle, children, actions, onClose, wide, smal
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={"dialog " + (wide ? "wide " : "") + (small ? "small " : "")} role="dialog" aria-modal>
         <div className="dialog-head">
-          {title && <div className="dialog-title">{title}</div>}
-          {subtitle && <div className="dialog-subtitle">{subtitle}</div>}
+          <div className="dialog-heading">
+            {title && <div className="dialog-title">{title}</div>}
+            {subtitle && <div className="dialog-subtitle">{subtitle}</div>}
+          </div>
           <button className="icon-button dialog-close" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
         <div className="dialog-body" style={bodyStyle}>{children}</div>

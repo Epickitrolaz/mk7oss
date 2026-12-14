@@ -126,7 +126,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
 
   const startScan = async () => {
     try {
-      await post("/api/recon/start", { live: false, autoHandshake, scan_time: duration, band });
+      await post("/api/recon/start", { live: false, autoHandshake, scan_time: duration, continuous: duration === 0, band });
       snack("Started Recon Scan");
       await loadStatus();
       setTimeout(loadScans, 800);
@@ -288,7 +288,10 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
           </div>
           {status?.scanRunning && (
             <div className="card" style={{ padding: 12 }}>
-              <div className="row between small"><span>Scanning…</span><span>{status.scanPercent}%</span></div>
+              <div className="row between small">
+                <span>{status.continuous ? "Scanning continuously…" : "Scanning…"}</span>
+                <span>{status.scanPercent}%{status.continuous ? " of pass" : ""}</span>
+              </div>
               <div className="progress" style={{ marginTop: 6 }}><i style={{ width: `${status.scanPercent}%` }} /></div>
             </div>
           )}

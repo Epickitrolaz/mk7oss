@@ -45,8 +45,9 @@ On top of the device defaults (`kmod-usb2`, `kmod-usb-ohci`,
   `kmod-usb-net-cdc-ether`, `iw`, `iwinfo`.
 * storage — `kmod-sdhci-mt7620`, `kmod-mmc`, `kmod-fs-ext4`,
   `kmod-fs-vfat`, `kmod-fs-msdos`, `block-mount`.
+* `px5g-wolfssl` — tiny X.509 generator for the enterprise AP certificate.
 
-Explicitly disabled: LuCI, uhttpd, Python, `wpad-openssl`, `openssl-util`.
+Explicitly disabled: LuCI, uhttpd, Python and `wpad-openssl`.
 
 ## Build
 
