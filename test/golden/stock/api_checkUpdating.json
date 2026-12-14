@@ -1,0 +1,12 @@
+{
+ "body": "{\"updating\":false,\"version\":\"\"}\r\n",
+ "capturedAt": 1797187612,
+ "contentType": "text/json",
+ "json": {
+  "updating": false,
+  "version": ""
+ },
+ "method": "GET",
+ "path": "/api/checkUpdating",
+ "status": 200
+}

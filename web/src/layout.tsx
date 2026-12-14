@@ -1,0 +1,267 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "./auth";
+import { apiUrl, get, getToken, post, del, put } from "./api";
+import { Dialog, Icon, Logo, PineappleMark, useInterval, timeAgo, useSnack } from "./components";
+
+const nav = [
+  { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { to: "/campaigns", label: "Campaigns", icon: "work" },
+  { to: "/pineap", label: "PineAP", icon: "wifi" },
+  { to: "/recon", label: "Recon", icon: "visibility" },
+  { to: "/logging", label: "Logging", icon: "description" },
+];
+
+type Notification = {
+  id: number; message: string; level: number; module_name?: string; module?: string;
+  displayed?: boolean; read?: boolean; timestamp?: number;
+};
+
+export function Layout() {
+  const { status, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const snack = useSnack();
+  const [expanded, setExpanded] = useState(() => localStorage.getItem("mk7_sidenav") === "1");
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
+  const [showConsole, setShowConsole] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const [activity, setActivity] = useState<Notification | null>(null);
+  const activityTimer = useRef<number | undefined>(undefined);
+  const lastSeenId = useRef<number>(Number(localStorage.getItem("mk7_last_notif") || 0));
+
+  const unread = notifications.filter((n) => !n.read).length;
+
+  const loadNotifications = async () => {
+    try {
+      const list = await get<Notification[]>("/api/notifications");
+      if (!Array.isArray(list)) return;
+      setNotifications(list);
+      const newest = list.find((n) => n.id > lastSeenId.current);
+      if (newest) {
+        setActivity(newest);
+        window.clearTimeout(activityTimer.current);
+        activityTimer.current = window.setTimeout(() => setActivity(null), 9000);
+      }
+    } catch { /* ignore */ }
+  };
+
+  useEffect(() => { loadNotifications(); }, []);
+  useInterval(loadNotifications, 7000);
+
+  useEffect(() => {
+    localStorage.setItem("mk7_sidenav", expanded ? "1" : "0");
+  }, [expanded]);
+
+  useEffect(() => {
+    document.body.style.overflow = showNotifications || showAbout || showConsole || showMenu ? "hidden" : "";
+  }, [showNotifications, showAbout, showConsole, showMenu]);
+
+  const markAllRead = async () => {
+    try { await put("/api/notifications/read"); } catch { /* ignore */ }
+    setNotifications((ns) => ns.map((n) => ({ ...n, read: true, displayed: true })));
+    setShowNotifications(false);
+  };
+
+  const clearNotifications = async () => {
+    try { await del("/api/notifications"); } catch { /* ignore */ }
+    setNotifications([]);
+    setShowNotifications(false);
+  };
+
+  const removeNotification = async (id: number) => {
+    try { await del(`/api/notifications/${id}`); } catch { /* ignore */ }
+    setNotifications((ns) => ns.filter((n) => n.id !== id));
+  };
+
+  const openActivity = () => {
+    setShowNotifications(true);
+    setActivity(null);
+    if (activity) lastSeenId.current = Math.max(lastSeenId.current, activity.id);
+    localStorage.setItem("mk7_last_notif", String(lastSeenId.current));
+  };
+
+  const onLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  const reboot = async () => {
+    setShowMenu(false);
+    if (!window.confirm("Reboot the WiFi Pineapple?")) return;
+    try {
+      await post("/api/reboot", {});
+      snack("Rebooting…");
+    } catch (e: any) {
+      snack(e.message || "Reboot failed", true);
+    }
+  };
+
+  const title = status?.versionString || status?.version || "";
+  const sectionActive = (to: string) =>
+    to === "/pineap" ? location.pathname.startsWith("/pineap")
+      : to === "/recon" ? location.pathname.startsWith("/recon")
+      : to === "/settings" ? location.pathname.startsWith("/settings")
+      : location.pathname === to;
+
+  return (
+    <>
+      <header className="toolbar">
+        <div className="brand">
+          <div className="brand-logo"><Logo size={44} variant="white" /></div>
+          <div className="brand-text">
+            <span className="brand-title">WiFi Pineapple</span>
+            <span className="brand-version">Version {title}</span>
+          </div>
+        </div>
+        <div className="toolbar-spacer" />
+        {activity && (
+          <div className="activity-wrap">
+            <div className="activity-pill" onClick={openActivity} title="Open notifications">
+              {unread > 0 && <span className="count">{unread}</span>}
+              <Icon name="notifications_active" />
+              <span className="msg">{activity.message}</span>
+            </div>
+          </div>
+        )}
+        <button className="toolbar-btn" onClick={() => setShowNotifications(true)} aria-label="Notifications">
+          <Icon name="notifications" />
+          {unread > 0 && <span className="badge">{unread > 99 ? "99+" : unread}</span>}
+        </button>
+        <button className="toolbar-btn" onClick={() => setShowAbout(true)} aria-label="About">
+          <Icon name="info" className="info-icon" />
+        </button>
+        <button className="toolbar-btn" onClick={() => setShowConsole(true)} aria-label="Console">
+          <Icon name="terminal" />
+        </button>
+        <button className="toolbar-btn" onClick={() => setShowMenu(true)} aria-label="Menu">
+          <Icon name="more_vert" />
+        </button>
+      </header>
+
+      <aside className={"sidenav" + (expanded ? " expanded" : "")}>
+        <div className="nav-list">
+          {nav.map((n) => (
+            <button key={n.to} className={"nav-item" + (sectionActive(n.to) ? " active" : "")}
+              onClick={() => navigate(n.to)} title={n.label}>
+              <Icon name={n.icon} />
+              <span className="label">{n.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="nav-bottom">
+          <button className={"nav-item" + (sectionActive("/settings") ? " active" : "")}
+            onClick={() => navigate("/settings")} title="Settings">
+            <Icon name="settings" />
+            <span className="label">Settings</span>
+          </button>
+          <button className="nav-item nav-chevron" onClick={() => setExpanded(!expanded)}>
+            <Icon name={expanded ? "chevron_left" : "chevron_right"} />
+            <span className="label">{expanded ? "Close" : ""}</span>
+          </button>
+        </div>
+      </aside>
+
+      <main className={"main" + (expanded ? " expanded" : "")}>
+        <Outlet />
+      </main>
+
+      {showNotifications && (
+        <Dialog title="Notifications" onClose={() => setShowNotifications(false)}
+          actions={<>
+            <button className="btn btn-flat" onClick={clearNotifications}>Clear all</button>
+            <button className="btn btn-flat" onClick={markAllRead}>Mark all read</button>
+            <button className="btn" onClick={() => setShowNotifications(false)}>Close</button>
+          </>}>
+          {notifications.length === 0 ? <div className="empty">No notifications.</div> : (
+            <div className="notif-list">
+              {notifications.map((n) => (
+                <div className="notif-item" key={n.id}>
+                  <span className={"notif-dot level-" + (n.level || 4)} />
+                  <div className="notif-body">
+                    <div className="notif-message">{n.message}</div>
+                    <div className="notif-meta">{n.module_name || n.module || "System"} · {timeAgo(n.timestamp)}</div>
+                  </div>
+                  <button className="icon-button small" onClick={() => removeNotification(n.id)} aria-label="Dismiss">
+                    <Icon name="close" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Dialog>
+      )}
+
+      {showAbout && (
+        <Dialog title="WiFi Pineapple" onClose={() => setShowAbout(false)}
+          actions={<button className="btn btn-primary" onClick={() => setShowAbout(false)}>Close</button>}>
+          <div className="row" style={{ gap: 20 }}>
+            <Logo size={96} variant="black" />
+            <div className="kv">
+              <span className="k">Firmware</span><span>{title || "2.1.3"}</span>
+              <span className="k">Device</span><span>{status?.device || "standard"}</span>
+              <span className="k">Hostname</span><span>{status?.hostname || "mk7"}</span>
+              <span className="k">Uptime</span><span>{status ? Math.floor(status.uptime / 60) + " minutes" : ""}</span>
+            </div>
+          </div>
+          <p className="muted" style={{ marginTop: 16 }}>
+            Independent reimplementation of the Mark VII userspace. Documentation:{" "}
+            <a href="https://docs.hak5.org/wifi-pineapple/" target="_blank" rel="noreferrer">docs.hak5.org</a>
+          </p>
+        </Dialog>
+      )}
+
+      {showConsole && <ConsoleDialog onClose={() => setShowConsole(false)} />}
+
+      {showMenu && (
+        <Dialog title="Menu" onClose={() => setShowMenu(false)} small
+          actions={<button className="btn" onClick={() => setShowMenu(false)}>Cancel</button>}>
+          <div className="stack">
+            <a className="btn btn-flat" href="https://docs.hak5.org/wifi-pineapple/" target="_blank" rel="noreferrer"
+              style={{ justifyContent: "flex-start" }}><Icon name="menu_book" /> Documentation</a>
+            <button className="btn btn-flat" style={{ justifyContent: "flex-start" }} onClick={reboot}>
+              <Icon name="power_settings_new" /> Reboot
+            </button>
+            <button className="btn btn-flat" style={{ justifyContent: "flex-start" }} onClick={onLogout}>
+              <Icon name="logout" /> Sign out
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+function ConsoleDialog({ onClose }: { onClose: () => void }) {
+  const [lines, setLines] = useState<string[]>([]);
+  const [input, setInput] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const es = new EventSource(apiUrl(`/api/logging/system?token=${encodeURIComponent(getToken())}`));
+    es.onmessage = (e) => setLines((l) => [...l.slice(-500), e.data]);
+    es.onerror = () => es.close();
+    return () => es.close();
+  }, []);
+
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [lines]);
+
+  return (
+    <Dialog title="Console" subtitle="System log" onClose={onClose} wide
+      actions={<button className="btn" onClick={onClose}>Close</button>}>
+      <div ref={box} className="monospace" style={{ background: "#111", color: "#d7ffd7", height: 360, overflow: "auto", padding: 12, borderRadius: 4, fontSize: 12 }}>
+        {lines.length === 0 ? "Waiting for log output…" : lines.map((l, i) => <div key={i}>{l}</div>)}
+      </div>
+      <div className="row" style={{ marginTop: 8 }}>
+        <input className="monospace" style={{ flex: 1, padding: 8, border: "1px solid #ddd", borderRadius: 4 }}
+          value={input} onChange={(e) => setInput(e.target.value)} placeholder="Console input is not available in this build"
+          disabled />
+        <button className="btn btn-primary" disabled>Send</button>
+      </div>
+    </Dialog>
+  );
+}

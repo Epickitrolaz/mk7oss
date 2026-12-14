@@ -1,0 +1,13 @@
+{
+ "body": "{\"allowAll\":true,\"allowOpen\":false,\"allowWan\":false}\r\n",
+ "capturedAt": 1797187698,
+ "contentType": "text/json",
+ "json": {
+  "allowAll": true,
+  "allowOpen": false,
+  "allowWan": false
+ },
+ "method": "GET",
+ "path": "/api/settings/management/firewall",
+ "status": 200
+}

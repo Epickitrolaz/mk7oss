@@ -1,0 +1,11 @@
+{
+ "body": "{\"ssids\":\"\"}\r\n",
+ "capturedAt": 1797187692,
+ "contentType": "text/json",
+ "json": {
+  "ssids": ""
+ },
+ "method": "GET",
+ "path": "/api/pineap/ssids",
+ "status": 200
+}

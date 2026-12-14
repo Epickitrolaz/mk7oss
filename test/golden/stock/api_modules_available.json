@@ -1,0 +1,8 @@
+{
+ "body": "{\"error\":\"Device is not online\"}\n",
+ "capturedAt": 1797187655,
+ "contentType": "text/plain; charset=utf-8",
+ "method": "GET",
+ "path": "/api/modules/available",
+ "status": 400
+}

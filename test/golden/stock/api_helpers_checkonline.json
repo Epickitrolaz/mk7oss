@@ -1,0 +1,11 @@
+{
+ "body": "{\"online\":false}\r\n",
+ "capturedAt": 1797187622,
+ "contentType": "text/json",
+ "json": {
+  "online": false
+ },
+ "method": "GET",
+ "path": "/api/helpers/checkonline",
+ "status": 200
+}

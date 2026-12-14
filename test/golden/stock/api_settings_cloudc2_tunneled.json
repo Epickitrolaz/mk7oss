@@ -1,0 +1,11 @@
+{
+ "body": "{\"tunneled\":false}\r\n",
+ "capturedAt": 1797187696,
+ "contentType": "text/json",
+ "json": {
+  "tunneled": false
+ },
+ "method": "GET",
+ "path": "/api/settings/cloudc2/tunneled",
+ "status": 200
+}

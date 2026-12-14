@@ -1,0 +1,18 @@
+config system
+	option hostname 'mk7'
+	option timezone 'UTC'
+
+config led 'led_blue'
+	option name 'blue'
+	option sysfs 'blue:system'
+	option trigger 'default-on'
+
+config led 'led_green'
+	option name 'green'
+	option sysfs 'green:system'
+	option trigger 'off'
+
+config led 'led_red'
+	option name 'red'
+	option sysfs 'red:system'
+	option trigger 'off'

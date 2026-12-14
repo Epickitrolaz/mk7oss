@@ -1,0 +1,43 @@
+{
+ "body": "{\"LEDs\":[{\"id\":\"blue\",\"name\":\"Blue\",\"trigger\":\"default-on\",\"device\":\"\",\"mode\":\"\"},{\"id\":\"green\",\"name\":\"Green\",\"trigger\":\"off\",\"device\":\"\",\"mode\":\"\"},{\"id\":\"red\",\"name\":\"Red\",\"trigger\":\"off\",\"device\":\"\",\"mode\":\"\"}],\"Interfaces\":{\"eth0\":\"USB-C\",\"wlan0\":\"Open\",\"wlan0-1\":\"Management\",\"wlan0-2\":\"Evil Enterprise\",\"wlan0-3\":\"Evil WPA\",\"wlan1mon\":\"Recon\",\"wlan2\":\"Wireless Client\",\"wlan3mon\":\"External USB\"}}\r\n",
+ "capturedAt": 1797187697,
+ "contentType": "text/json",
+ "json": {
+  "Interfaces": {
+   "eth0": "USB-C",
+   "wlan0": "Open",
+   "wlan0-1": "Management",
+   "wlan0-2": "Evil Enterprise",
+   "wlan0-3": "Evil WPA",
+   "wlan1mon": "Recon",
+   "wlan2": "Wireless Client",
+   "wlan3mon": "External USB"
+  },
+  "LEDs": [
+   {
+    "device": "",
+    "id": "blue",
+    "mode": "",
+    "name": "Blue",
+    "trigger": "default-on"
+   },
+   {
+    "device": "",
+    "id": "green",
+    "mode": "",
+    "name": "Green",
+    "trigger": "off"
+   },
+   {
+    "device": "",
+    "id": "red",
+    "mode": "",
+    "name": "Red",
+    "trigger": "off"
+   }
+  ]
+ },
+ "method": "GET",
+ "path": "/api/settings/leds",
+ "status": 200
+}

@@ -1,0 +1,13 @@
+{
+ "body": "{\"required\":false,\"usb_enroll\":false,\"flash_error\":false}\r\n",
+ "capturedAt": 1797187611,
+ "contentType": "text/json",
+ "json": {
+  "flash_error": false,
+  "required": false,
+  "usb_enroll": false
+ },
+ "method": "GET",
+ "path": "/api/setupRequired",
+ "status": 200
+}

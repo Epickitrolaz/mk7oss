@@ -1,0 +1,11 @@
+{
+ "body": "{\"device\":\"standard\"}\r\n",
+ "capturedAt": 1797187611,
+ "contentType": "text/json",
+ "json": {
+  "device": "standard"
+ },
+ "method": "GET",
+ "path": "/api/device",
+ "status": 200
+}

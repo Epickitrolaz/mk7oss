@@ -1,0 +1,8 @@
+{
+ "body": "{\"error\":\"stat /etc/pineapple/setup_required: no such file or directory\"}\n",
+ "capturedAt": 1797187612,
+ "contentType": "text/plain; charset=utf-8",
+ "method": "GET",
+ "path": "/api/setupLocal",
+ "status": 500
+}

@@ -1,0 +1,11 @@
+{
+ "body": "{\"location\":\"/root/\"}\r\n",
+ "capturedAt": 1797187624,
+ "contentType": "text/json",
+ "json": {
+  "location": "/root/"
+ },
+ "method": "GET",
+ "path": "/api/logging/pineap/location",
+ "status": 200
+}

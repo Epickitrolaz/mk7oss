@@ -1,0 +1,11 @@
+{
+ "body": "{\"fiveGhz\":true}\r\n",
+ "capturedAt": 1797187695,
+ "contentType": "text/json",
+ "json": {
+  "fiveGhz": true
+ },
+ "method": "GET",
+ "path": "/api/recon/capabilities",
+ "status": 200
+}

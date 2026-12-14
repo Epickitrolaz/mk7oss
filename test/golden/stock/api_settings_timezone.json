@@ -1,0 +1,11 @@
+{
+ "body": "{\"timezone\":\"UTC\"}\r\n",
+ "capturedAt": 1797187702,
+ "contentType": "text/json",
+ "json": {
+  "timezone": "UTC"
+ },
+ "method": "GET",
+ "path": "/api/settings/timezone",
+ "status": 200
+}

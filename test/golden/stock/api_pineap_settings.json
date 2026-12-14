@@ -1,0 +1,40 @@
+{
+ "body": "{\"mode\":\"advanced\",\"settings\":{\"ap_channel\":\"11\",\"auto_mac_filter\":false,\"auto_ssid_filter\":false,\"autostart\":true,\"autostartPineAP\":true,\"beacon_interval\":\"NORMAL\",\"beacon_response_interval\":\"NORMAL\",\"beacon_responses\":false,\"broadcast_ssid_pool\":false,\"broadcast_ssid_pool_random\":false,\"capture_ssids\":false,\"connect_notifications\":false,\"disconnect_notifications\":false,\"enablePineAP\":true,\"evil_ap_handshakes\":true,\"filters_db_path\":\"/etc/pineapple/filters.db\",\"handshakes_path\":\"/root/handshakes/\",\"hostapd_db_path\":\"/root/log.db\",\"karma\":false,\"logging\":false,\"mac_filter\":\"black\",\"pineap_interface\":\"wlan1mon\",\"pineap_mac\":\"\",\"recon_db_path\":\"/root/recon.db\",\"ssid_db_path\":\"/etc/pineapple/pineapple.db\",\"ssid_filter\":\"black\",\"target_mac\":\"FF:FF:FF:FF:FF:FF\"}}\r\n",
+ "capturedAt": 1797187692,
+ "contentType": "text/json",
+ "json": {
+  "mode": "advanced",
+  "settings": {
+   "ap_channel": "11",
+   "auto_mac_filter": false,
+   "auto_ssid_filter": false,
+   "autostart": true,
+   "autostartPineAP": true,
+   "beacon_interval": "NORMAL",
+   "beacon_response_interval": "NORMAL",
+   "beacon_responses": false,
+   "broadcast_ssid_pool": false,
+   "broadcast_ssid_pool_random": false,
+   "capture_ssids": false,
+   "connect_notifications": false,
+   "disconnect_notifications": false,
+   "enablePineAP": true,
+   "evil_ap_handshakes": true,
+   "filters_db_path": "/etc/pineapple/filters.db",
+   "handshakes_path": "/root/handshakes/",
+   "hostapd_db_path": "/root/log.db",
+   "karma": false,
+   "logging": false,
+   "mac_filter": "black",
+   "pineap_interface": "wlan1mon",
+   "pineap_mac": "",
+   "recon_db_path": "/root/recon.db",
+   "ssid_db_path": "/etc/pineapple/pineapple.db",
+   "ssid_filter": "black",
+   "target_mac": "FF:FF:FF:FF:FF:FF"
+  }
+ },
+ "method": "GET",
+ "path": "/api/pineap/settings",
+ "status": 200
+}

@@ -1,0 +1,8 @@
+{
+ "body": "404 page not found\n",
+ "capturedAt": 1797187697,
+ "contentType": "text/plain; charset=utf-8",
+ "method": "GET",
+ "path": "/api/settings/developer/slog",
+ "status": 404
+}

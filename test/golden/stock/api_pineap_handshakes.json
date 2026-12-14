@@ -1,0 +1,11 @@
+{
+ "body": "{\"handshakes\":null}\r\n",
+ "capturedAt": 1797187693,
+ "contentType": "text/json",
+ "json": {
+  "handshakes": null
+ },
+ "method": "GET",
+ "path": "/api/pineap/handshakes",
+ "status": 200
+}

@@ -1,0 +1,11 @@
+{
+ "body": "{\"devices\":\"Bus 002 Device 001: ID 1d6b:0001 Linux 5.4.154 ohci_hcd Generic Platform OHCI controller\\nBus 001 Device 001: ID 1d6b:0002 Linux 5.4.154 ehci_hcd EHCI Host Controller\\n\"}\r\n",
+ "capturedAt": 1797187704,
+ "contentType": "text/json",
+ "json": {
+  "devices": "Bus 002 Device 001: ID 1d6b:0001 Linux 5.4.154 ohci_hcd Generic Platform OHCI controller\nBus 001 Device 001: ID 1d6b:0002 Linux 5.4.154 ehci_hcd EHCI Host Controller\n"
+ },
+ "method": "GET",
+ "path": "/api/settings/usb",
+ "status": 200
+}

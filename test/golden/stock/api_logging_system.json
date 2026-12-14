@@ -1,0 +1,7 @@
+{
+ "capturedAt": 1797187624,
+ "error": "timed out",
+ "method": "GET",
+ "path": "/api/logging/system",
+ "status": 0
+}

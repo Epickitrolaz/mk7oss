@@ -1,0 +1,27 @@
+{
+ "body": "{\"versionString\":\"2.1.3 (Stable)\",\"version\":\"2.1.3\",\"uptime\":809,\"hostname\":\"mk7\",\"time\":1797187710,\"warnings\":{\"time\":false,\"filters\":false,\"usb_radio\":{\"show\":false,\"type\":\"\",\"driver\":false,\"driver_name\":\"\"}},\"adapter_presence\":false,\"critical\":\"\"}\r\n",
+ "capturedAt": 1797187611,
+ "contentType": "text/json",
+ "json": {
+  "adapter_presence": false,
+  "critical": "",
+  "hostname": "mk7",
+  "time": 1797187710,
+  "uptime": 809,
+  "version": "2.1.3",
+  "versionString": "2.1.3 (Stable)",
+  "warnings": {
+   "filters": false,
+   "time": false,
+   "usb_radio": {
+    "driver": false,
+    "driver_name": "",
+    "show": false,
+    "type": ""
+   }
+  }
+ },
+ "method": "GET",
+ "path": "/api/status",
+ "status": 200
+}

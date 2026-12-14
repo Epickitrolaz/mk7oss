@@ -1,0 +1,31 @@
+{
+ "body": "{\"systemStatus\":{\"cpuUsage\":\"88.3%\",\"memoryUsage\":\"9%\",\"temperature\":\"--\"},\"diskUsage\":{\"rootUsage\":\"0%\"},\"clientsConnected\":\"\",\"previousClients\":\"0\",\"ssidsSeen\":{\"totalSSIDs\":\"0\",\"currentSSIDs\":\"0\"},\"mostPopularTraffic\":{\"first\":\"\",\"second\":\"\",\"third\":\"\"},\"totalBandwidthUsed\":0,\"reconScansRan\":0}\r\n",
+ "capturedAt": 1797187612,
+ "contentType": "text/json",
+ "json": {
+  "clientsConnected": "",
+  "diskUsage": {
+   "rootUsage": "0%"
+  },
+  "mostPopularTraffic": {
+   "first": "",
+   "second": "",
+   "third": ""
+  },
+  "previousClients": "0",
+  "reconScansRan": 0,
+  "ssidsSeen": {
+   "currentSSIDs": "0",
+   "totalSSIDs": "0"
+  },
+  "systemStatus": {
+   "cpuUsage": "88.3%",
+   "memoryUsage": "9%",
+   "temperature": "--"
+  },
+  "totalBandwidthUsed": 0
+ },
+ "method": "GET",
+ "path": "/api/dashboard/cards",
+ "status": 200
+}

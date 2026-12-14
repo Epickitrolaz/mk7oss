@@ -1,0 +1,12 @@
+{
+ "body": "{\"available\":true,\"vendor\":\"XEROX CORPORATION\"}\r\n",
+ "capturedAt": 1797187624,
+ "contentType": "text/json",
+ "json": {
+  "available": true,
+  "vendor": "XEROX CORPORATION"
+ },
+ "method": "GET",
+ "path": "/api/helpers/lookupOUI/000000",
+ "status": 200
+}

@@ -1,0 +1,8 @@
+{
+ "body": "{\"error\":\"Not valid on this platform\"}\n",
+ "capturedAt": 1797187699,
+ "contentType": "text/plain; charset=utf-8",
+ "method": "GET",
+ "path": "/api/settings/networking/ap/management5",
+ "status": 500
+}

@@ -1,0 +1,11 @@
+{
+ "body": "{\"installed\":false}\r\n",
+ "capturedAt": 1797187695,
+ "contentType": "text/json",
+ "json": {
+  "installed": false
+ },
+ "method": "GET",
+ "path": "/api/pineap/enterprise/cert",
+ "status": 200
+}

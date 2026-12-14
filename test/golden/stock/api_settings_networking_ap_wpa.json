@@ -1,0 +1,18 @@
+{
+ "body": "{\"ssid\":\"PineAP_WPA\",\"bssid\":\"00:13:37:BE:EF:00\",\"auth\":\"psk2+ccmp\",\"password\":\"pineapplesareyummy\",\"confirm_password\":\"pineapplesareyummy\",\"hidden\":false,\"enabled\":false,\"capture_handshakes\":true}\r\n",
+ "capturedAt": 1797187700,
+ "contentType": "text/json",
+ "json": {
+  "auth": "psk2+ccmp",
+  "bssid": "00:13:37:BE:EF:00",
+  "capture_handshakes": true,
+  "confirm_password": "pineapplesareyummy",
+  "enabled": false,
+  "hidden": false,
+  "password": "pineapplesareyummy",
+  "ssid": "PineAP_WPA"
+ },
+ "method": "GET",
+ "path": "/api/settings/networking/ap/wpa",
+ "status": 200
+}
