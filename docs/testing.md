@@ -291,6 +291,10 @@ Second pass over the phone layout and live task feedback:
 * **Dialogs**: desktop dialogs have a fixed header, scrollable body, bordered
   action bar and aligned close button. On phones they become bottom sheets
   with rounded top corners, safe-area padding and a slide-up animation.
+  AP/client actions (SSID pool, filters, handshake capture, deauth) are real
+  outlined buttons with icons instead of flat text links; dialog footer
+  actions are outlined buttons as well.
 
 Screenshots: [running tasks](screens/mk7oss-tasks-live.png),
-[campaign FAB on phone](screens/mk7oss-campaigns-mobile.png).
+[campaign FAB on phone](screens/mk7oss-campaigns-mobile.png),
+[AP action buttons on phone](screens/mk7oss-ap-actions-mobile.png).

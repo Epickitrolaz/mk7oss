@@ -427,11 +427,19 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
                 <span className="k">WPS</span><span>{detail.row.wps ? "Yes" : "No"}</span>
                 <span className="k">MFP</span><span>{detail.row.mfp ? "Yes" : "No"}</span>
               </div>
-              <div className="row wrap" style={{ marginTop: 16 }}>
-                <button className="btn btn-flat" onClick={() => addSsidPool(detail.row.ssid)}>Add SSID to PineAP Pool</button>
-                <button className="btn btn-flat" onClick={() => addSsidFilter(detail.row.ssid)}>Add SSID to Filter</button>
-                <button className="btn btn-flat" onClick={() => { setHsTarget({ bssid: detail.row.bssid, ssid: detail.row.ssid, channel: String(detail.row.channel) }); setShowStartHs(true); setDetail(null); }}>Capture Handshake</button>
-                <button className="btn btn-danger" onClick={() => deauthAp(detail.row)}>Deauth AP</button>
+              <div className="action-grid">
+                <button className="btn btn-outline" onClick={() => addSsidPool(detail.row.ssid)}>
+                  <Icon name="add" /> Add SSID to PineAP Pool
+                </button>
+                <button className="btn btn-outline" onClick={() => addSsidFilter(detail.row.ssid)}>
+                  <Icon name="filter_list" /> Add SSID to Filter
+                </button>
+                <button className="btn btn-outline" onClick={() => { setHsTarget({ bssid: detail.row.bssid, ssid: detail.row.ssid, channel: String(detail.row.channel) }); setShowStartHs(true); setDetail(null); }}>
+                  <Icon name="vpn_key" /> Capture Handshake
+                </button>
+                <button className="btn btn-outline btn-danger" onClick={() => deauthAp(detail.row)}>
+                  <Icon name="close" /> Deauth AP
+                </button>
               </div>
             </>
           ) : (
@@ -442,9 +450,13 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
                 <span className="k">Broadcast probes</span><span>{detail.row.broadcast_probes}</span>
                 <span className="k">Direct probes</span><span>{detail.row.direct_probes}</span>
               </div>
-              <div className="row wrap" style={{ marginTop: 16 }}>
-                <button className="btn btn-flat" onClick={() => addMacFilter(detail.row.mac)}>Add Client to Filter</button>
-                <button className="btn btn-danger" onClick={() => deauthClient(detail.row)}>Deauth Client</button>
+              <div className="action-grid">
+                <button className="btn btn-outline" onClick={() => addMacFilter(detail.row.mac)}>
+                  <Icon name="filter_list" /> Add Client to Filter
+                </button>
+                <button className="btn btn-outline btn-danger" onClick={() => deauthClient(detail.row)}>
+                  <Icon name="close" /> Deauth Client
+                </button>
               </div>
             </>
           )}

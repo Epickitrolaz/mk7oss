@@ -253,6 +253,16 @@ h1, h2, h3, h4 { margin: 0; font-weight: 400; }
 .btn-flat:hover { background: rgba(30,136,229,.08); }
 .btn-danger { color: var(--warn); }
 .btn-danger:hover { background: rgba(244,67,54,.08); }
+.btn-outline {
+  height: 42px; padding: 0 14px; border: 1px solid var(--divider);
+  border-radius: 7px; background: var(--surface-2); color: var(--text);
+  justify-content: flex-start; box-shadow: none;
+}
+.btn-outline:hover { background: var(--hover); }
+.btn-outline.btn-danger { color: var(--warn); border-color: rgba(244,67,54,.45); }
+.btn-outline.btn-danger:hover { background: rgba(244,67,54,.08); }
+.action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.action-grid .btn { width: 100%; }
 .btn-small { height: 30px; font-size: 12px; padding: 0 10px; }
 .btn-pill { border-radius: 18px; }
 .icon-button {
@@ -404,6 +414,15 @@ table.mat .empty-row td { text-align: center; color: var(--text-2); font-style: 
   flex: none; padding: 10px 16px; border-top: 1px solid var(--divider);
   background: var(--surface);
 }
+.dialog-actions .btn {
+  border: 1px solid var(--divider); border-radius: 7px;
+  background: var(--surface-2); color: var(--text);
+}
+.dialog-actions .btn:hover { background: var(--hover); }
+.dialog-actions .btn-primary { background: var(--primary); border-color: transparent; color: #fff; }
+.dialog-actions .btn-primary:hover { background: var(--primary-700); color: #fff; }
+.dialog-actions .btn-danger { color: var(--warn); }
+.dialog-actions .btn-flat { color: var(--text); }
 .dialog-close { position: static; margin: -4px -4px 0 0; flex: none; }
 
 /* ---------------- snackbar ---------------- */
@@ -597,7 +616,9 @@ table.mat .empty-row td { text-align: center; color: var(--text-2); font-style: 
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
     flex-wrap: wrap;
   }
-  .dialog-actions .btn { min-height: 40px; }
+  .dialog-actions .btn { min-height: 44px; flex: 1 1 auto; }
+  .action-grid { grid-template-columns: 1fr; }
+  .action-grid .btn { min-height: 44px; }
   @keyframes sheet-in { from { transform: translateY(18px); opacity: .72; } to { transform: none; opacity: 1; } }
   .fab { right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); }
   .snackbar { bottom: 70px; }
