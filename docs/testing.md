@@ -246,6 +246,13 @@ Playwright at desktop (1440×900 and 2560×1440) and phone (390×844) sizes:
   `completed` flag is now backed by `/tmp/mk7diag.done`. A mock run produced
   ~24 KB of output and reported `completed: true`.
 
+The emulator console at `http://<host>:8088/pineapple/` proxies the device
+API. It previously only forwarded GET/POST, so PUT/DELETE calls from the UI
+(theme, notification display/read/delete) failed with 501. The MK7Emu console
+now forwards PUT/DELETE/PATCH as well; the flows above were repeated through
+that URL against the live emulator. Direct device access on port 1471 was not
+affected.
+
 Screenshots: [dark dashboard](screens/mk7oss-dark-desktop.png),
 [dark mobile](screens/mk7oss-dark-mobile.png),
 [dark settings](screens/mk7oss-dark-settings.png),
