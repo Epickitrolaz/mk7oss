@@ -294,7 +294,10 @@ Second pass over the phone layout and live task feedback:
   AP/client actions (SSID pool, filters, handshake capture, deauth) are real
   outlined buttons with icons instead of flat text links; dialog footer
   actions are outlined buttons as well.
+* **Toggle spacing**: adjacent Enabled/Hidden (and similar) switches are
+  wrapped in a flex row with a 28 px gap; they no longer overlap on phones.
 
 Screenshots: [running tasks](screens/mk7oss-tasks-live.png),
 [campaign FAB on phone](screens/mk7oss-campaigns-mobile.png),
-[AP action buttons on phone](screens/mk7oss-ap-actions-mobile.png).
+[AP action buttons on phone](screens/mk7oss-ap-actions-mobile.png),
+[toggle spacing on phone](screens/mk7oss-toggles-mobile.png).

@@ -338,8 +338,10 @@ export function SettingsWifiPage() {
             <Field label="SSID" value={mgmt.ssid || ""} onChange={(v) => setMgmt({ ...mgmt, ssid: v })} />
             <Field label="BSSID" value={mgmt.bssid || ""} onChange={(v) => setMgmt({ ...mgmt, bssid: v })} />
             <Field label="Password" value={mgmt.password || ""} onChange={(v) => setMgmt({ ...mgmt, password: v })} type="password" />
-            <Toggle checked={!!mgmt.enabled} onChange={(v) => setMgmt({ ...mgmt, enabled: v })} label="Enabled" />
-            <Toggle checked={!!mgmt.hidden} onChange={(v) => setMgmt({ ...mgmt, hidden: v })} label="Hidden" />
+            <div className="toggle-row">
+              <Toggle checked={!!mgmt.enabled} onChange={(v) => setMgmt({ ...mgmt, enabled: v })} label="Enabled" />
+              <Toggle checked={!!mgmt.hidden} onChange={(v) => setMgmt({ ...mgmt, hidden: v })} label="Hidden" />
+            </div>
             <div className="row end"><button className="btn btn-primary" onClick={() => save("/api/settings/networking/ap/management", mgmt, "Saved Management Settings")}>Save</button></div>
           </>}
         </Card>
@@ -349,8 +351,10 @@ export function SettingsWifiPage() {
             <Field label="BSSID" value={open.bssid || ""} onChange={(v) => setOpen({ ...open, bssid: v })} />
             <div className="row"><Field label="Channel" value={String(open.channel ?? "")} onChange={(v) => setOpen({ ...open, channel: Number(v) })} />
               <Field label="Country" value={open.country || "US"} onChange={(v) => setOpen({ ...open, country: v })} /></div>
-            <Toggle checked={!!open.enabled} onChange={(v) => setOpen({ ...open, enabled: v })} label="Enabled" />
-            <Toggle checked={!!open.hidden} onChange={(v) => setOpen({ ...open, hidden: v })} label="Hidden" />
+            <div className="toggle-row">
+              <Toggle checked={!!open.enabled} onChange={(v) => setOpen({ ...open, enabled: v })} label="Enabled" />
+              <Toggle checked={!!open.hidden} onChange={(v) => setOpen({ ...open, hidden: v })} label="Hidden" />
+            </div>
             <div className="row end"><button className="btn btn-primary" onClick={() => save("/api/settings/networking/ap/open", open, "Saved Open Settings")}>Save</button></div>
           </>}
         </Card>
@@ -358,16 +362,20 @@ export function SettingsWifiPage() {
           {wpa && <>
             <Field label="SSID" value={wpa.ssid || ""} onChange={(v) => setWpa({ ...wpa, ssid: v })} />
             <Field label="Password" value={wpa.password || ""} onChange={(v) => setWpa({ ...wpa, password: v })} type="password" />
-            <Toggle checked={!!wpa.enabled} onChange={(v) => setWpa({ ...wpa, enabled: v })} label="Enabled" />
-            <Toggle checked={!!wpa.capture_handshakes} onChange={(v) => setWpa({ ...wpa, capture_handshakes: v })} label="Capture handshakes" />
+            <div className="toggle-row">
+              <Toggle checked={!!wpa.enabled} onChange={(v) => setWpa({ ...wpa, enabled: v })} label="Enabled" />
+              <Toggle checked={!!wpa.capture_handshakes} onChange={(v) => setWpa({ ...wpa, capture_handshakes: v })} label="Capture handshakes" />
+            </div>
             <div className="row end"><button className="btn btn-primary" onClick={() => save("/api/settings/networking/ap/wpa", wpa, "Saved WPA Settings")}>Save</button></div>
           </>}
         </Card>
         <Card title="Evil Enterprise Access Point">
           {ent && <>
             <Field label="SSID" value={ent.ssid || ""} onChange={(v) => setEnt({ ...ent, ssid: v })} />
-            <Toggle checked={!!ent.enabled} onChange={(v) => setEnt({ ...ent, enabled: v })} label="Enabled" />
-            <Toggle checked={!!ent.associations} onChange={(v) => setEnt({ ...ent, associations: v })} label="Allow associations" />
+            <div className="toggle-row">
+              <Toggle checked={!!ent.enabled} onChange={(v) => setEnt({ ...ent, enabled: v })} label="Enabled" />
+              <Toggle checked={!!ent.associations} onChange={(v) => setEnt({ ...ent, associations: v })} label="Allow associations" />
+            </div>
             <div className="row end"><button className="btn btn-primary" onClick={() => save("/api/pineap/enterprise/settings", ent, "Enterprise Settings Saved")}>Save</button></div>
           </>}
         </Card>

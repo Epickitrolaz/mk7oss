@@ -310,6 +310,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 400; }
 .checkbox { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); cursor: pointer; }
 .checkbox input { width: 18px; height: 18px; accent-color: var(--primary); }
 .toggle { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; font-size: 14px; }
+.toggle-row { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 6px 0 12px; }
 .toggle input { display: none; }
 .toggle .track {
   width: 36px; height: 14px; border-radius: 7px; background: rgba(0,0,0,.38); position: relative;
