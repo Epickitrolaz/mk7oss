@@ -86,6 +86,8 @@ console hosts the same UI build at `/pineapple/`.
 * Responsive phone layout with bottom navigation, scrollable tables and
   touch-sized controls, plus a centred wide-screen layout for large monitors.
 * Hak5-only options such as Cloud C2 are not exposed in the UI.
+* Bottom-docked, resizable root shell with independent PTY tabs and a mobile
+  key bar (Ctrl, Esc, Tab, arrows, ^C, ^D, Enter).
 
 ## Build
 

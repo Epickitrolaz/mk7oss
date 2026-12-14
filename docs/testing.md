@@ -309,18 +309,16 @@ Screenshots: [running tasks](screens/mk7oss-tasks-live.png),
 * **Client-mode scan feedback**: pressing Scan disables the button, changes it
   to “Scanning…”, shows a spinner with “Scanning for nearby networks…”, and
   shows “No networks found.” if the result is empty.
-* **Bottom console**: the modal `ConsoleDialog` was replaced by a docked
-  `ShellPanel`:
+* **Bottom shells**: the modal console was replaced by a docked `ShellPanel`
+  backed by real PTYs (`GET /ws/terminal` WebSocket, one shell per tab):
   - opens at the bottom of the screen (above the phone navigation bar)
-  - tabs for System, PineAP and Kernel logs, with an add menu and per-tab close
-  - minimize collapses it to a slim bar with the active tab and live dot
-  - desktop header actions: Clear, Copy, Download, Taller, Minimize, Close
-  - phone action bar: Clear, Copy, Save, Hide, Close with 54 px touch targets
-  - logs are fetched from the new `GET /api/logging/tail` endpoint every 3 s,
-    so the console works through the emulator proxy (SSE streaming could not
-    pass through it). System/PineAP/Kernel use `logread`/`dmesg` on the device;
-    mock mode tails files with byte offsets.
-  - Clear pauses the active tab and turns into Resume, so old lines do not
-    immediately return; Resume reloads the current tail.
+  - tabs are independent root shells; the plus button opens a new shell and
+    each tab has its own close control
+  - minimize collapses it to a slim bar; sessions stay alive
+  - drag the handle at the top edge to resize the panel
+  - desktop keyboard goes straight to xterm.js; the phone key bar provides
+    Ctrl (sticky), Esc, Tab, arrows, ^C, ^D and Enter
+  - binary WebSocket frames carry keystrokes/output; text frames carry
+    terminal resize control messages
 
-Screenshot: [bottom console on phone](screens/mk7oss-shell-mobile.png).
+Screenshot: [root shells on phone](screens/mk7oss-terminal-mobile.png).

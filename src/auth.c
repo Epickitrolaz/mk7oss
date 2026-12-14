@@ -316,7 +316,10 @@ int auth_check(http_req *req, auth_ctx *ctx)
             }
         }
     }
-    if (!tok) tok = http_query_get(req, "token");
+    /* An explicit query token (WebSocket clients cannot set headers) wins
+       over a stale AUTH_* cookie from another session. */
+    if (tok && token_validate(tok, ctx)) return 1;
+    tok = http_query_get(req, "token");
     if (!tok) return 0;
     return token_validate(tok, ctx);
 }

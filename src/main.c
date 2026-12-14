@@ -58,6 +58,7 @@ static http_route routes[] = {
     R("GET", "/api/logging/pineap", h_logging_pineap, A),
     R("*", "/api/logging/pineap/location", h_logging_location, A),
     R("GET", "/api/logging/tail", h_logs_tail, A),
+    R("GET", "/ws/terminal", h_terminal_ws, A),
     R("GET", "/api/settings/developer/dinfo", h_dinfo, A),
     R("GET", "/api/settings/developer/klog", h_klog, A),
     R("GET", "/api/settings/developer/slog", h_slog, A),

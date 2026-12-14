@@ -169,6 +169,7 @@ int h_logging_system(http_req *, http_res *);
 int h_logging_pineap(http_req *, http_res *);
 int h_logging_location(http_req *, http_res *);
 int h_logs_tail(http_req *, http_res *);
+int h_terminal_ws(http_req *, http_res *);
 int h_dinfo(http_req *, http_res *);
 int h_klog(http_req *, http_res *);
 int h_slog(http_req *, http_res *);

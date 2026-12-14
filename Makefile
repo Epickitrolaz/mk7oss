@@ -16,7 +16,7 @@ BUILD    := build
 SRC := src/util.c src/json.c src/uci.c src/http.c src/auth.c src/store.c \
        src/sysutil.c src/wifi.c src/recon.c src/pineap.c src/pineapd.c \
        src/api_system.c src/api_settings.c src/api_pineap.c src/api_misc.c \
-       src/mk7cli.c src/main.c
+       src/mk7cli.c src/terminal.c src/main.c
 
 HDRS := $(wildcard src/*.h)
 
