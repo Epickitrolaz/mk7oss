@@ -655,7 +655,8 @@ int h_firmware_update(http_req *req, http_res *res)
     char *filename = NULL;
     const char *ct = http_header_get(req, "Content-Type");
     if (ct && strstr(ct, "multipart/form-data")) {
-        if (http_multipart_get(req, "firmware", &data, &len, &filename)) {
+        if (http_multipart_get(req, "firmware", &data, &len, &filename) &&
+            http_multipart_get(req, "upgrade.bin", &data, &len, &filename)) {
             http_send_json(req, res, 400, json_err_obj("No firmware file"));
             return 0;
         }
@@ -689,8 +690,12 @@ int h_firmware_upgrading(http_req *req, http_res *res)
 
 int h_update_apply(http_req *req, http_res *res)
 {
+    if (!file_exists(rooted("/tmp/webupgrade.bin"))) {
+        http_send_json(req, res, 400, json_err_obj("No firmware ready to install"));
+        return 0;
+    }
     http_send_json(req, res, 200, json_ok());
-    if (!is_mock() && file_exists(rooted("/tmp/webupgrade.bin")))
+    if (!is_mock())
         if (fork() == 0) { sleep(1); run_q("sysupgrade -n /tmp/webupgrade.bin"); _exit(0); }
     return 0;
 }
