@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { apiUrl, del, get, post, put, api } from "../../api";
+import { apiUrl, get, post, put, api } from "../../api";
+import { useTheme } from "../../theme";
 import {
   Card, Empty, Field, Icon, PageTabs, Toggle, useInterval, useSnack,
 } from "../../components";
@@ -23,6 +24,7 @@ function bytes(n: string | number) {
 
 export function SettingsGeneralPage() {
   const snack = useSnack();
+  const { theme, setTheme } = useTheme();
   const [tz, setTz] = useState("UTC");
   const [tzOriginal, setTzOriginal] = useState("UTC");
   const [script, setScript] = useState("");
@@ -65,6 +67,16 @@ export function SettingsGeneralPage() {
   return (
     <div className="page">
       <PageTabs items={settingsTabs} />
+      <Card title="Appearance">
+        <div className="row between wrap">
+          <div>
+            <div>Dark mode</div>
+            <div className="muted small">Saved on this WiFi Pineapple and applied to every browser that opens the UI.</div>
+          </div>
+          <Toggle checked={theme === "dark"} label={theme === "dark" ? "On" : "Off"}
+            onChange={(v) => { setTheme(v ? "dark" : "light").catch(() => snack("Could not save the theme", true)); }} />
+        </div>
+      </Card>
       <div className="grid grid-2">
         <Card title="Password & Timezone">
           <Field label="Current Password" value={pw.old} onChange={(v) => setPw({ ...pw, old: v })} type="password" />
@@ -137,7 +149,6 @@ export function SettingsNetworkingPage() {
   const [hostname, setHostname] = useState("");
   const [firewall, setFirewall] = useState<any>({ allowAll: false, allowOpen: false, allowEvil: false, allowWan: false });
   const [eth, setEth] = useState<any>(null);
-  const [c2, setC2] = useState<any>({ enrolled: false, tunneled: false });
 
   const load = async () => {
     try { setInterfaces(await get<any[]>("/api/settings/networking/interfaces")); } catch { /* ignore */ }
@@ -151,7 +162,6 @@ export function SettingsNetworkingPage() {
     try { setClientStatus(await get("/api/settings/networking/clientmode/status")); } catch { /* ignore */ }
     try { setHostname((await get<{ hostname: string }>("/api/settings/management/hostname")).hostname); } catch { /* ignore */ }
     try { setFirewall(await get("/api/settings/management/firewall")); } catch { /* ignore */ }
-    try { setC2(await get("/api/settings/cloudc2/config")); } catch { /* ignore */ }
     try { setEth(await get("/api/settings/networking/ethernet")); } catch { setEth(null); }
   };
   useEffect(() => { document.title = "WiFi Pineapple"; load(); }, []);
@@ -194,10 +204,6 @@ export function SettingsNetworkingPage() {
   };
   const disconnect = async () => {
     try { await post("/api/settings/networking/clientmode/disconnect", {}); snack("Client Mode Disconnected"); load(); }
-    catch (e: any) { snack(e.message, true); }
-  };
-  const unenroll = async () => {
-    try { await del("/api/settings/cloudc2/config"); snack("Un-Enrolled Cloud C2"); load(); }
     catch (e: any) { snack(e.message, true); }
   };
 
@@ -273,11 +279,7 @@ export function SettingsNetworkingPage() {
             <Toggle checked={!!firewall.allowWan} onChange={(v) => saveFirewall({ ...firewall, allowWan: v })} label="Allow management from WAN" />
           </div>
           <div className="divider" />
-          <div className="row between">
-            <span>Cloud C2</span>
-            <span className={"pill " + (c2.enrolled ? "green" : "")}>{c2.enrolled ? "Enrolled" : "Not enrolled"}</span>
-          </div>
-          {c2.enrolled && <button className="btn btn-danger" onClick={unenroll} style={{ marginTop: 8 }}>Un-Enroll</button>}
+          <p className="muted small">Management access and WAN exposure are enforced by the MK7OSS firewall helpers.</p>
         </Card>
 
         <Card title="Network">
@@ -414,7 +416,6 @@ export function SettingsAdvancedPage() {
   const [channel, setChannel] = useState("stable");
   const [diag, setDiag] = useState<{ completed: boolean; output: string }>({ completed: false, output: "" });
   const [dinfo, setDinfo] = useState("");
-  const [c2, setC2] = useState<any>({ enrolled: false, tunneled: false });
   const fw = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -422,7 +423,6 @@ export function SettingsAdvancedPage() {
     get<{ channel: string }>("/api/settings/update/channel").then((r) => setChannel(r.channel)).catch(() => {});
     get<{ completed: boolean; output: string }>("/api/settings/diagnostics/status").then(setDiag).catch(() => {});
     get<string>("/api/settings/developer/dinfo").then((r) => setDinfo(typeof r === "string" ? r : "")).catch(() => {});
-    get("/api/settings/cloudc2/config").then(setC2).catch(() => {});
   }, []);
   useInterval(async () => {
     try { setDiag(await get("/api/settings/diagnostics/status")); } catch { /* ignore */ }
@@ -476,7 +476,7 @@ export function SettingsAdvancedPage() {
         <Card title="Diagnostics">
           <div className="row"><button className="btn btn-primary" onClick={startDiag}>Start Diagnostics</button>
             <span className={"pill " + (diag.completed ? "green" : "")}>{diag.completed ? "Completed" : "Idle"}</span></div>
-          <pre className="monospace" style={{ maxHeight: 260, overflow: "auto", fontSize: 11, background: "#f5f5f5", padding: 8 }}>{diag.output || "No diagnostics output yet."}</pre>
+          <pre className="monospace code-block" style={{ maxHeight: 260, fontSize: 11 }}>{diag.output || "No diagnostics output yet."}</pre>
         </Card>
       </div>
 
@@ -486,12 +486,10 @@ export function SettingsAdvancedPage() {
             <button className="btn" onClick={oui}>Download OUI Database</button>
             <button className="btn" onClick={() => window.open(apiUrl("/api/settings/developer/dinfo"), "_blank")}>Device Info</button>
           </div>
-          <pre className="monospace" style={{ maxHeight: 220, overflow: "auto", fontSize: 11, background: "#f5f5f5", padding: 8 }}>{dinfo || "No device info"}</pre>
+          <pre className="monospace code-block" style={{ maxHeight: 220, fontSize: 11 }}>{dinfo || "No device info"}</pre>
         </Card>
-        <Card title="Cloud C2">
-          <div className="row between"><span>Status</span><span className={"pill " + (c2.enrolled ? "green" : "")}>{c2.enrolled ? "Enrolled" : "Not enrolled"}</span></div>
-          <p className="muted small">Upload a Cloud C2 configuration file from Settings → Cloud C2 in the stock UI, or use the API at <span className="monospace">/api/settings/cloudc2/config</span>.</p>
-          <div className="divider" />
+        <Card title="Maintenance">
+          <p className="muted small">Restart the device to apply network or kernel-level changes. Firmware uploads are available above.</p>
           <div className="row"><button className="btn btn-danger" onClick={reboot}>Reboot Device</button></div>
         </Card>
       </div>
@@ -504,11 +502,10 @@ export function SettingsHelpPage() {
     <div className="page">
       <PageTabs items={settingsTabs} />
       <Card title="Help">
-        <p>WiFi Pineapple Mark VII — documentation and community resources:</p>
+        <p>WiFi Pineapple Mark VII — MK7OSS documentation and support:</p>
         <ul>
-          <li><a href="https://docs.hak5.org/wifi-pineapple/" target="_blank" rel="noreferrer">WiFi Pineapple documentation</a></li>
-          <li><a href="https://community.hak5.org" target="_blank" rel="noreferrer">Hak5 community forums</a></li>
-          <li><a href="https://github.com/hak5/pineapple-modules" target="_blank" rel="noreferrer">Official module repository</a></li>
+          <li><a href="https://github.com/Epickitrolaz/mk7oss" target="_blank" rel="noreferrer">MK7OSS source and documentation</a></li>
+          <li><a href="https://github.com/Epickitrolaz/mk7oss/issues" target="_blank" rel="noreferrer">Report an issue</a></li>
         </ul>
         <div className="divider" />
         <p className="muted small">This interface is an independent reimplementation of the Mark VII web UI. API-compatible with firmware 2.1.3.</p>

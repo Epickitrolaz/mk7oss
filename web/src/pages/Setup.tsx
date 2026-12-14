@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
+import { useTheme } from "../theme";
 import { get, post } from "../api";
 import { Field, Logo, Toggle, useSnack } from "../components";
 
@@ -8,6 +9,7 @@ const steps = ["Welcome", "Verify", "Changelog", "General", "Network", "Client F
 
 export function SetupPage() {
   const { finishSetup } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const snack = useSnack();
   const [step, setStep] = useState(0);
@@ -60,14 +62,17 @@ export function SetupPage() {
   return (
     <div className="setup-screen">
       <header className="setup-header">
-        <Logo size={40} variant="white" />
         <div>
           <div style={{ fontSize: 20 }}>WiFi Pineapple</div>
           <div style={{ fontSize: 11, opacity: 0.7 }}>Setup</div>
         </div>
       </header>
       <div className="setup-body">
-        <div className="setup-card">
+        <div className="setup-shell">
+          <div className="setup-brand">
+            <Logo size={72} variant={theme === "dark" ? "white" : "black"} />
+          </div>
+          <div className="setup-card">
           <div className="setup-steps">
             {steps.map((s, i) => <div key={s} className={"setup-step" + (i <= step ? " active" : "")} />)}
           </div>
@@ -161,6 +166,7 @@ export function SetupPage() {
             {step < steps.length - 1
               ? <button className="btn btn-primary" onClick={next}>Next</button>
               : <button className="btn btn-primary" onClick={finish}>Finish</button>}
+          </div>
           </div>
         </div>
       </div>

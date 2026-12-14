@@ -184,6 +184,7 @@ int h_oui_download(http_req *, http_res *);
 int h_settings_leds(http_req *, http_res *);
 int h_settings_button(http_req *, http_res *);
 int h_settings_timezone(http_req *, http_res *);
+int h_settings_theme(http_req *, http_res *);
 int h_settings_synctime(http_req *, http_res *);
 int h_settings_resources(http_req *, http_res *);
 int h_settings_usb(http_req *, http_res *);

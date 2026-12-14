@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth";
+import { useTheme } from "./theme";
 import { apiUrl, get, getToken, post, del, put } from "./api";
 import { Dialog, Icon, Logo, PineappleMark, useInterval, timeAgo, useSnack } from "./components";
 
@@ -19,6 +20,7 @@ type Notification = {
 
 export function Layout() {
   const { status, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const snack = useSnack();
@@ -39,11 +41,17 @@ export function Layout() {
       const list = await get<Notification[]>("/api/notifications");
       if (!Array.isArray(list)) return;
       setNotifications(list);
-      const newest = list.find((n) => n.id > lastSeenId.current);
-      if (newest) {
-        setActivity(newest);
+      // Only announce a notification once.  `displayed` is persisted on the
+      // device, so dismissing the banner cannot bring it back on the next
+      // poll or in another browser.
+      const fresh = list.find((n) => !n.displayed && !n.read && n.id > lastSeenId.current);
+      if (fresh) {
+        lastSeenId.current = fresh.id;
+        localStorage.setItem("mk7_last_notif", String(fresh.id));
+        setActivity(fresh);
         window.clearTimeout(activityTimer.current);
         activityTimer.current = window.setTimeout(() => setActivity(null), 9000);
+        put(`/api/notifications/${fresh.id}/displayed`).catch(() => { /* ignore */ });
       }
     } catch { /* ignore */ }
   };
@@ -79,8 +87,27 @@ export function Layout() {
   const openActivity = () => {
     setShowNotifications(true);
     setActivity(null);
-    if (activity) lastSeenId.current = Math.max(lastSeenId.current, activity.id);
-    localStorage.setItem("mk7_last_notif", String(lastSeenId.current));
+    window.clearTimeout(activityTimer.current);
+    if (activity) {
+      lastSeenId.current = Math.max(lastSeenId.current, activity.id);
+      localStorage.setItem("mk7_last_notif", String(lastSeenId.current));
+      put(`/api/notifications/${activity.id}`).catch(() => { /* ignore */ });
+    }
+  };
+
+  const dismissActivity = (e: MouseEvent) => {
+    e.stopPropagation();
+    if (activity) {
+      lastSeenId.current = Math.max(lastSeenId.current, activity.id);
+      localStorage.setItem("mk7_last_notif", String(lastSeenId.current));
+      put(`/api/notifications/${activity.id}`).catch(() => { /* ignore */ });
+    }
+    window.clearTimeout(activityTimer.current);
+    setActivity(null);
+  };
+
+  const changeTheme = () => {
+    toggleTheme().catch(() => snack("Could not save the theme", true));
   };
 
   const onLogout = async () => {
@@ -123,9 +150,16 @@ export function Layout() {
               {unread > 0 && <span className="count">{unread}</span>}
               <Icon name="notifications_active" />
               <span className="msg">{activity.message}</span>
+              <button className="activity-close" onClick={dismissActivity} aria-label="Dismiss">
+                <Icon name="close" />
+              </button>
             </div>
           </div>
         )}
+        <button className="toolbar-btn" onClick={changeTheme} aria-label="Toggle dark mode"
+          title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+          <Icon name={theme === "dark" ? "brightness_7" : "brightness_4"} />
+        </button>
         <button className="toolbar-btn" onClick={() => setShowNotifications(true)} aria-label="Notifications">
           <Icon name="notifications" />
           {unread > 0 && <span className="badge">{unread > 99 ? "99+" : unread}</span>}
@@ -134,7 +168,7 @@ export function Layout() {
           <Icon name="info" className="info-icon" />
         </button>
         <button className="toolbar-btn" onClick={() => setShowConsole(true)} aria-label="Console">
-          <Icon name="terminal" />
+          <Icon name="code" />
         </button>
         <button className="toolbar-btn" onClick={() => setShowMenu(true)} aria-label="Menu">
           <Icon name="more_vert" />
@@ -198,7 +232,7 @@ export function Layout() {
         <Dialog title="WiFi Pineapple" onClose={() => setShowAbout(false)}
           actions={<button className="btn btn-primary" onClick={() => setShowAbout(false)}>Close</button>}>
           <div className="row" style={{ gap: 20 }}>
-            <Logo size={96} variant="black" />
+            <Logo size={96} variant={theme === "dark" ? "white" : "black"} />
             <div className="kv">
               <span className="k">Firmware</span><span>{title || "2.1.3"}</span>
               <span className="k">Device</span><span>{status?.device || "standard"}</span>
@@ -207,8 +241,8 @@ export function Layout() {
             </div>
           </div>
           <p className="muted" style={{ marginTop: 16 }}>
-            Independent reimplementation of the Mark VII userspace. Documentation:{" "}
-            <a href="https://docs.hak5.org/wifi-pineapple/" target="_blank" rel="noreferrer">docs.hak5.org</a>
+            Independent reimplementation of the Mark VII userspace.{" "}
+            <a href="https://github.com/Epickitrolaz/mk7oss" target="_blank" rel="noreferrer">Project source</a>
           </p>
         </Dialog>
       )}
@@ -219,13 +253,13 @@ export function Layout() {
         <Dialog title="Menu" onClose={() => setShowMenu(false)} small
           actions={<button className="btn" onClick={() => setShowMenu(false)}>Cancel</button>}>
           <div className="stack">
-            <a className="btn btn-flat" href="https://docs.hak5.org/wifi-pineapple/" target="_blank" rel="noreferrer"
-              style={{ justifyContent: "flex-start" }}><Icon name="menu_book" /> Documentation</a>
+            <a className="btn btn-flat" href="https://github.com/Epickitrolaz/mk7oss" target="_blank" rel="noreferrer"
+              style={{ justifyContent: "flex-start" }}><Icon name="library_books" /> Project documentation</a>
             <button className="btn btn-flat" style={{ justifyContent: "flex-start" }} onClick={reboot}>
               <Icon name="power_settings_new" /> Reboot
             </button>
             <button className="btn btn-flat" style={{ justifyContent: "flex-start" }} onClick={onLogout}>
-              <Icon name="logout" /> Sign out
+              <Icon name="exit_to_app" /> Sign out
             </button>
           </div>
         </Dialog>

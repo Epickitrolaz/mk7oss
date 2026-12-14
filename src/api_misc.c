@@ -56,7 +56,8 @@ int h_notification_item(http_req *req, http_res *res)
         return 0;
     }
     if (!strcmp(req->method, "PUT")) {
-        int displayed = req->nparams > 1 && !strcmp(req->params[1], "displayed");
+        int displayed = (req->nparams > 1 && !strcmp(req->params[1], "displayed")) ||
+                        str_endswith(req->path, "/displayed");
         store_notif_mark(id, displayed ? 1 : 2, 1);
         http_send_json(req, res, 200, json_ok());
         return 0;

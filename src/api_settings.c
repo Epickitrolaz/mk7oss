@@ -102,6 +102,31 @@ int h_settings_timezone(http_req *req, http_res *res)
     return 0;
 }
 
+/* ---------------- UI preferences ---------------- */
+int h_settings_theme(http_req *req, http_res *res)
+{
+    if (!strcmp(req->method, "GET")) {
+        char *t = uci_str("system", "system", "mk7oss_theme");
+        const char *theme = (t && str_eq(t, "dark")) ? "dark" : "light";
+        jval *o = json_obj();
+        json_obj_setstr(o, "theme", theme);
+        free(t);
+        http_send_json(req, res, 200, o);
+        return 0;
+    }
+    jval *body = json_parse(req->body, req->body_len);
+    const char *theme = body ? json_gets(body, "theme", NULL) : NULL;
+    if (!theme || (strcmp(theme, "light") && strcmp(theme, "dark"))) {
+        json_free(body);
+        http_send_json(req, res, 400, json_err_obj("Invalid theme"));
+        return 0;
+    }
+    uci_put("system", "system", "mk7oss_theme", theme);
+    json_free(body);
+    http_send_json(req, res, 200, json_ok());
+    return 0;
+}
+
 int h_settings_synctime(http_req *req, http_res *res)
 {
     jval *body = json_parse(req->body, req->body_len);

@@ -541,11 +541,23 @@ int h_dinfo(http_req *req, http_res *res)
 
 int h_diagnostics_start(http_req *req, http_res *res)
 {
-    unlink(rooted("/tmp/mk7diag.txt"));
+    char *out = xstrdup(rooted("/tmp/mk7diag.txt"));
+    char *done = xstrdup(rooted("/tmp/mk7diag.done"));
+    char *script = xstrdup(rooted("/etc/pineapple/diagnostics.sh"));
+    unlink(out);
+    unlink(done);
     if (fork() == 0) {
-        run_q("/etc/pineapple/diagnostics.sh > /tmp/mk7diag.txt 2>&1");
+        if (file_exists(script))
+            run_q("/bin/sh %s > %s 2>&1; touch %s", script, out, done);
+        else
+            run_q("{ echo '== MK7OSS diagnostics =='; date; uname -a; "
+                  "cat /etc/openwrt_release 2>/dev/null; df -h; free; "
+                  "ip addr; ip route; iw dev; logread | tail -n 200; "
+                  "dmesg | tail -n 200; ps w; } > %s 2>&1; touch %s",
+                  out, done);
         _exit(0);
     }
+    free(out); free(done); free(script);
     http_send_json(req, res, 200, json_ok());
     return 0;
 }
