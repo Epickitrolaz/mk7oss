@@ -714,6 +714,11 @@ int h_update_channel(http_req *req, http_res *res)
     }
     jval *body = json_parse(req->body, req->body_len);
     const char *ch = body ? json_gets(body, "channel", "stable") : "stable";
+    if (strcmp(ch, "stable") && strcmp(ch, "alpha") && strcmp(ch, "beta")) {
+        json_free(body);
+        http_send_json(req, res, 400, json_err_obj("Invalid update channel"));
+        return 0;
+    }
     char *tmp = xstrdup(rooted("/etc/pineapple/update_channel"));
     write_file(tmp, ch, strlen(ch));
     free(tmp);
@@ -722,9 +727,238 @@ int h_update_channel(http_req *req, http_res *res)
     return 0;
 }
 
+static char *ota_default_url(void)
+{
+    char *u = read_file(rooted("/etc/pineapple/update_url"), NULL);
+    if (u) {
+        char *t = str_trim(u);
+        if (*t) { char *r = xstrdup(t); free(u); return r; }
+        free(u);
+    }
+    return xstrdup("https://api.github.com/repos/Epickitrolaz/mk7oss/releases?per_page=30");
+}
+
+static int ota_wget(const char *url, const char *out, int timeout_s)
+{
+    if (!url || !*url || strchr(url, '\'') || strchr(url, '\n')) return -1;
+    char *cmd = xasprintf("/usr/bin/wget -q -T %d --ca-certificate=/etc/ssl/certs/ca-certificates.crt "
+                          "-U mk7oss-ota -O '%s' '%s' 2>/dev/null",
+                          timeout_s, out, url);
+    char *o = NULL;
+    int rc = run_shell(cmd, &o, NULL, timeout_s * 1000 + 5000);
+    free(o);
+    free(cmd);
+    return rc;
+}
+
+static void sha256_hex(const unsigned char *d, size_t n, char out[65])
+{
+    unsigned char h[32];
+    sha256(d, n, h);
+    static const char hexc[] = "0123456789abcdef";
+    for (int i = 0; i < 32; i++) {
+        out[i * 2] = hexc[h[i] >> 4];
+        out[i * 2 + 1] = hexc[h[i] & 15];
+    }
+    out[64] = 0;
+}
+
+static char *ota_sha_from_body(const char *body)
+{
+    if (!body) return NULL;
+    const char *p = body;
+    while (*p) {
+        const char *nl = strchr(p, '\n');
+        size_t len = nl ? (size_t)(nl - p) : strlen(p);
+        char *line = xstrndup(p, len);
+        char *low = xstrdup(line);
+        for (char *q = low; *q; q++) *q = (char)tolower((unsigned char)*q);
+        char *hit = strstr(low, "sha256:");
+        if (hit) {
+            char *v = line + (hit - low) + 7;
+            while (*v == ' ' || *v == '\t' || *v == '*') v++;
+            char hex[65]; int n = 0;
+            while (n < 64 && isxdigit((unsigned char)v[n])) { hex[n] = (char)tolower((unsigned char)v[n]); n++; }
+            hex[n] = 0;
+            if (n == 64) {
+                free(low); free(line);
+                return xstrdup(hex);
+            }
+        }
+        free(low); free(line);
+        if (!nl) break;
+        p = nl + 1;
+    }
+    return NULL;
+}
+
+static char *ota_current_version(void)
+{
+    char *v = read_file(rooted("/etc/pineapple/version"), NULL);
+    if (!v) return xstrdup("2.1.3");
+    char *nl = strchr(v, '\n');
+    if (nl) *nl = 0;
+    char *t = str_trim(v);
+    char *r = xstrdup(*t ? t : "2.1.3");
+    free(v);
+    return r;
+}
+
 int h_update_refresh(http_req *req, http_res *res)
 {
-    http_send_json(req, res, 400, json_err_obj("Device is not online"));
+    (void)req;
+    char *channel = read_file(rooted("/etc/pineapple/update_channel"), NULL);
+    char *ct = channel ? str_trim(channel) : NULL;
+    if (!ct || !*ct) ct = "stable";
+    char *ch = xstrdup(ct);
+    free(channel);
+    char *cur = ota_current_version();
+    jval *out = json_obj();
+    json_obj_setbool(out, "available", 0);
+    json_obj_setstr(out, "channel", ch);
+    json_obj_setstr(out, "currentVersion", cur);
+    if (is_mock()) {
+        free(ch); free(cur);
+        json_free(out);
+        http_send_json(req, res, 400, json_err_obj("Device is not online"));
+        return 0;
+    }
+    char *url = ota_default_url();
+    char *json_path = xstrdup(rooted("/tmp/mk7_releases.json"));
+    unlink(json_path);
+    int rc = ota_wget(url, json_path, 20);
+    free(url);
+    size_t len = 0;
+    char *data = rc == 0 ? read_file(json_path, &len) : NULL;
+    unlink(json_path);
+    free(json_path);
+    if (!data || !len) {
+        free(data); free(ch); free(cur); json_free(out);
+        http_send_json(req, res, 400, json_err_obj("Device is not online"));
+        return 0;
+    }
+    jval *rels = json_parse(data, len);
+    free(data);
+    if (!rels || rels->t != JARR) {
+        json_free(rels); free(ch); free(cur); json_free(out);
+        http_send_json(req, res, 500, json_err_obj("Invalid update response"));
+        return 0;
+    }
+    int want_pre = str_eq(ch, "alpha");
+    jval *chosen_rel = NULL, *chosen_asset = NULL;
+    for (size_t i = 0; i < rels->u.a.n; i++) {
+        jval *r = rels->u.a.v[i];
+        if (!r || r->t != JOBJ) continue;
+        if (json_getb(r, "draft", 0)) continue;
+        int pre = json_getb(r, "prerelease", 0);
+        if (want_pre != pre) continue;
+        const char *tag = json_gets(r, "tag_name", "");
+        if (!want_pre && strstr(tag, "alpha")) continue;
+        jval *assets = json_get(r, "assets");
+        if (!assets || assets->t != JARR) continue;
+        for (size_t j = 0; j < assets->u.a.n; j++) {
+            jval *a = assets->u.a.v[j];
+            if (!a || a->t != JOBJ) continue;
+            const char *name = json_gets(a, "name", "");
+            if (strstr(name, "sysupgrade") && str_endswith(name, ".bin")) {
+                chosen_rel = r; chosen_asset = a; break;
+            }
+        }
+        if (chosen_rel) break;
+    }
+    char *cache_path = xstrdup(rooted("/tmp/mk7_update.json"));
+    if (chosen_rel && chosen_asset) {
+        const char *tag = json_gets(chosen_rel, "tag_name", "");
+        const char *name = json_gets(chosen_rel, "name", "");
+        const char *body = json_gets(chosen_rel, "body", "");
+        const char *published = json_gets(chosen_rel, "published_at", "");
+        const char *asset_name = json_gets(chosen_asset, "name", "");
+        const char *dl = json_gets(chosen_asset, "browser_download_url", "");
+        char *sha = ota_sha_from_body(body);
+        json_obj_setbool(out, "available", 1);
+        json_obj_setstr(out, "tag", tag);
+        json_obj_setstr(out, "version", *name ? name : tag);
+        json_obj_setstr(out, "notes", body);
+        json_obj_setstr(out, "publishedAt", published);
+        json_obj_setstr(out, "asset", asset_name);
+        json_obj_setstr(out, "downloadUrl", dl);
+        json_obj_setint(out, "size", json_geti(chosen_asset, "size", 0));
+        json_obj_setstr(out, "sha256", sha ? sha : "");
+        char *dump = json_dump(out);
+        write_file(cache_path, dump, strlen(dump));
+        free(dump);
+        free(sha);
+    } else {
+        unlink(cache_path);
+    }
+    free(cache_path);
+    json_free(rels);
+    free(ch); free(cur);
+    http_send_json(req, res, 200, out);
+    return 0;
+}
+
+int h_update_download(http_req *req, http_res *res)
+{
+    (void)req;
+    if (is_mock()) {
+        http_send_json(req, res, 400, json_err_obj("Device is not online"));
+        return 0;
+    }
+    char *cache_path = xstrdup(rooted("/tmp/mk7_update.json"));
+    size_t len = 0;
+    char *raw = read_file(cache_path, &len);
+    free(cache_path);
+    jval *info = raw ? json_parse(raw, len) : NULL;
+    free(raw);
+    if (!info || !json_getb(info, "available", 0)) {
+        json_free(info);
+        http_send_json(req, res, 400, json_err_obj("No update selected"));
+        return 0;
+    }
+    const char *url = json_gets(info, "downloadUrl", "");
+    const char *sha = json_gets(info, "sha256", "");
+    long long expect = json_geti(info, "size", 0);
+    char *out = xstrdup(rooted("/tmp/webupgrade.bin"));
+    unlink(out);
+    if (ota_wget(url, out, 240)) {
+        unlink(out); free(out); json_free(info);
+        http_send_json(req, res, 500, json_err_obj("Download failed"));
+        return 0;
+    }
+    struct stat st;
+    if (stat(out, &st) || st.st_size <= 0) {
+        unlink(out); free(out); json_free(info);
+        http_send_json(req, res, 500, json_err_obj("Download failed"));
+        return 0;
+    }
+    if (expect > 0 && (long long)st.st_size != expect) {
+        unlink(out); free(out); json_free(info);
+        http_send_json(req, res, 500, json_err_obj("Firmware size mismatch"));
+        return 0;
+    }
+    if (sha && strlen(sha) == 64) {
+        size_t flen = 0;
+        char *fdata = read_file(out, &flen);
+        char hex[65];
+        if (!fdata) {
+            unlink(out); free(out); json_free(info);
+            http_send_json(req, res, 500, json_err_obj("Could not read firmware"));
+            return 0;
+        }
+        sha256_hex((const unsigned char *)fdata, flen, hex);
+        free(fdata);
+        if (!str_ieq(hex, sha)) {
+            unlink(out); free(out); json_free(info);
+            http_send_json(req, res, 500, json_err_obj("Firmware checksum mismatch"));
+            return 0;
+        }
+    }
+    jval *o = json_ok();
+    json_obj_setint(o, "size", (long long)st.st_size);
+    free(out);
+    json_free(info);
+    http_send_json(req, res, 200, o);
     return 0;
 }
 

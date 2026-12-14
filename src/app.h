@@ -181,6 +181,7 @@ int h_update_apply(http_req *, http_res *);
 int h_update_reinstall(http_req *, http_res *);
 int h_update_channel(http_req *, http_res *);
 int h_update_refresh(http_req *, http_res *);
+int h_update_download(http_req *, http_res *);
 int h_oui_download(http_req *, http_res *);
 
 int h_settings_leds(http_req *, http_res *);

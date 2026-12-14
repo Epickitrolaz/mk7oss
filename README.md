@@ -88,6 +88,8 @@ console hosts the same UI build at `/pineapple/`.
 * Hak5-only options such as Cloud C2 are not exposed in the UI.
 * Bottom-docked, resizable root shell with independent PTY tabs and a mobile
   key bar (Ctrl, Esc, Tab, arrows, ^C, ^D, Enter).
+* OTA updates from **Stable** and **Alpha** channels, with SHA256 verification
+  and automatic sysupgrade; client-mode uplink with NAT for internet access.
 
 ## Build
 

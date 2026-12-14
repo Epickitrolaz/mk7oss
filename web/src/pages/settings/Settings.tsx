@@ -440,9 +440,18 @@ export function SettingsLedPage() {
   );
 }
 
+type UpdateInfo = {
+  available: boolean; channel?: string; currentVersion?: string;
+  tag?: string; version?: string; notes?: string; publishedAt?: string;
+  asset?: string; size?: number; sha256?: string;
+};
+
 export function SettingsAdvancedPage() {
   const snack = useSnack();
   const [channel, setChannel] = useState("stable");
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [diag, setDiag] = useState<{ completed: boolean; output: string }>({ completed: false, output: "" });
   const [dinfo, setDinfo] = useState("");
   const fw = useRef<HTMLInputElement>(null);
@@ -462,8 +471,34 @@ export function SettingsAdvancedPage() {
     catch (e: any) { snack(e.message, true); }
   };
   const saveChannel = async () => {
-    try { await put("/api/settings/update/channel", { channel }); snack("Update channel saved"); }
+    try { await put("/api/settings/update/channel", { channel }); snack("Update channel saved"); setUpdate(null); }
     catch (e: any) { snack(e.message, true); }
+  };
+  const checkUpdates = async () => {
+    setChecking(true);
+    try {
+      const r = await get<UpdateInfo>("/api/settings/update/refresh");
+      setUpdate(r);
+      snack(r.available ? `Update available: ${r.version || r.tag}` : `No firmware available on ${r.channel || channel}`);
+    } catch (e: any) {
+      setUpdate(null);
+      snack(e.message || "Update check failed", true);
+    } finally {
+      setChecking(false);
+    }
+  };
+  const installUpdate = async () => {
+    if (!update?.available) return;
+    if (!window.confirm(`Download and install ${update.version || update.tag}?\n\nThe device will reboot when the update starts.`)) return;
+    setDownloading(true);
+    try {
+      await post("/api/settings/update/download", {});
+      snack("Firmware downloaded — installing…");
+      await post("/api/settings/update/apply", null);
+    } catch (e: any) {
+      setDownloading(false);
+      snack(e.message, true);
+    }
   };
   const uploadFirmware = async () => {
     const f = fw.current?.files?.[0];
@@ -492,10 +527,36 @@ export function SettingsAdvancedPage() {
       <PageTabs items={settingsTabs} />
       <div className="grid grid-2">
         <Card title="Firmware">
-          <Field label="Update Channel" value={channel} onChange={setChannel}
-            options={[{ value: "stable", label: "Stable" }, { value: "beta", label: "Beta" }]} />
-          <div className="row"><button className="btn" onClick={saveChannel}>Save Channel</button></div>
+          <Field label="Update Channel" value={channel} onChange={(v) => { setChannel(v); setUpdate(null); }}
+            options={[{ value: "stable", label: "Stable" }, { value: "alpha", label: "Alpha" }]} />
+          <div className="row wrap">
+            <button className="btn" onClick={saveChannel}>Save Channel</button>
+            <button className="btn btn-primary" onClick={checkUpdates} disabled={checking || downloading}>
+              {checking ? "Checking…" : "Check for Updates"}
+            </button>
+          </div>
+          {update?.available && (
+            <div className="update-box">
+              <div className="update-title">{update.version || update.tag}</div>
+              <div className="muted small">
+                {update.channel} channel
+                {update.size ? ` · ${bytes(update.size)}` : ""}
+                {update.publishedAt ? ` · ${new Date(update.publishedAt).toLocaleDateString()}` : ""}
+              </div>
+              {update.notes && <pre className="code-block update-notes">{update.notes}</pre>}
+              {update.sha256 && <div className="muted small monospace update-sha">SHA256: {update.sha256}</div>}
+              <div className="row end" style={{ marginTop: 10 }}>
+                <button className="btn btn-primary" onClick={installUpdate} disabled={downloading}>
+                  {downloading ? "Downloading…" : "Download & Install"}
+                </button>
+              </div>
+            </div>
+          )}
+          {update && !update.available && (
+            <div className="update-box muted">No firmware available on the {update.channel || channel} channel.</div>
+          )}
           <div className="divider" />
+          <div className="small muted" style={{ marginBottom: 6 }}>Local firmware</div>
           <div className="stack">
             <input ref={fw} type="file" accept=".bin" />
             <div className="row"><button className="btn" onClick={uploadFirmware}>Upload Firmware</button>

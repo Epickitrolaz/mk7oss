@@ -50,7 +50,7 @@ define Package/mk7oss/install
 	$(INSTALL_BIN) ./files/etc/init.d/pineapd $(1)/etc/init.d/pineapd
 	$(INSTALL_BIN) ./files/etc/init.d/mk7oss-defaults $(1)/etc/init.d/mk7oss-defaults
 	$(INSTALL_DIR) $(1)/etc/rc.d
-	ln -sf ../init.d/mk7oss-defaults $(1)/etc/rc.d/S19mk7oss-defaults
+	ln -sf ../init.d/mk7oss-defaults $(1)/etc/rc.d/S18mk7oss-defaults
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(INSTALL_BIN) ./files/etc/uci-defaults/95-mk7oss $(1)/etc/uci-defaults/95-mk7oss
 	$(INSTALL_DIR) $(1)/etc/config
