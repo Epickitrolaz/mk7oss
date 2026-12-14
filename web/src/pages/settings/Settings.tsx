@@ -504,7 +504,7 @@ export function SettingsAdvancedPage() {
     const f = fw.current?.files?.[0];
     if (!f) { snack("Choose a firmware file", true); return; }
     const fd = new FormData();
-    fd.append("upgrade.bin", f, f.name);
+    fd.append("firmware", f, f.name);
     try { await api("/api/settings/firmware/update", { method: "PUT", body: fd }); snack("Firmware uploaded"); }
     catch (e: any) { snack(e.message, true); }
   };
