@@ -156,11 +156,12 @@ h1, h2, h3, h4 { margin: 0; font-weight: 400; }
   overflow: hidden;
 }
 .sidenav.expanded { width: var(--sidenav-w); box-shadow: 3px 0 8px rgba(0,0,0,.12); }
-.nav-list { flex: 1; padding-top: 8px; overflow-y: auto; }
+.nav-list { flex: 1; padding-top: 8px; overflow-y: auto; overflow-x: hidden; }
 .nav-item {
   display: flex; align-items: center; gap: 24px; height: 48px; padding: 0 20px;
   color: var(--text); cursor: pointer; position: relative; white-space: nowrap;
   border: 0; background: none; width: 100%; text-align: left; font-size: 14px;
+  overflow: hidden;
 }
 .nav-item:hover { background: var(--hover); }
 .nav-item .material-icons { color: var(--text); flex: none; }
@@ -642,4 +643,116 @@ table.mat .empty-row td { text-align: center; color: var(--text-2); font-style: 
   .notif-item { gap: 8px; }
   .metric-row { gap: 6px; }
   .setup-card { padding: 18px 14px; }
+}
+
+
+/* ---------------- bottom console ---------------- */
+.scan-status {
+  display: flex; align-items: center; gap: 10px; padding: 12px 0;
+  color: var(--text-2); font-size: 13px;
+}
+.shell-panel {
+  position: fixed; left: var(--sidenav-collapsed); right: 0; bottom: 0; z-index: 180;
+  height: 38vh; min-height: 220px; max-height: 62vh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #101317; color: #dce7dc;
+  border-top: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 -10px 35px rgba(0,0,0,.38);
+  animation: shell-up .16s ease-out;
+}
+@keyframes shell-up { from { transform: translateY(14px); opacity: .6; } to { transform: none; opacity: 1; } }
+.shell-panel.expanded, .shell-mini.expanded { left: var(--sidenav-w); }
+.shell-panel.tall { height: 66vh; max-height: 80vh; }
+.shell-head {
+  display: flex; align-items: center; gap: 8px; min-height: 44px;
+  background: #171b21; border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.shell-tabs {
+  display: flex; align-items: stretch; flex: 1; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; position: relative; scrollbar-width: thin;
+}
+.shell-tab {
+  display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 8px 0 12px;
+  border: 0; border-right: 1px solid rgba(255,255,255,.08); background: transparent;
+  color: #98a5b3; font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+.shell-tab .material-icons { font-size: 18px; }
+.shell-tab.active { color: #fff; background: #0f1216; box-shadow: inset 0 -2px 0 var(--primary); }
+.shell-tab-close {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  color: #8a96a3;
+}
+.shell-tab-close:hover { background: rgba(255,255,255,.1); color: #fff; }
+.shell-tab-close .material-icons { font-size: 16px; }
+.shell-add {
+  width: 42px; flex: none; border: 0; background: transparent; color: #aab6c2;
+  display: grid; place-items: center; cursor: pointer;
+}
+.shell-add:hover { background: rgba(255,255,255,.08); color: #fff; }
+.shell-source-menu {
+  position: absolute; top: 42px; left: 8px; z-index: 5; min-width: 180px;
+  background: #1c222a; border: 1px solid rgba(255,255,255,.14); border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.45); padding: 6px;
+}
+.shell-source-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 38px;
+  padding: 0 10px; border: 0; border-radius: 6px; background: transparent;
+  color: #dce7dc; font-size: 13px; cursor: pointer; text-align: left;
+}
+.shell-source-menu button:hover { background: rgba(255,255,255,.09); }
+.shell-source-menu .material-icons { font-size: 18px; }
+.shell-actions { display: flex; align-items: center; gap: 2px; padding: 0 4px; flex: none; }
+.shell-actions button {
+  width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent;
+  color: #aab6c2; display: grid; place-items: center; cursor: pointer;
+}
+.shell-actions button:hover { background: rgba(255,255,255,.1); color: #fff; }
+.shell-actions .material-icons { font-size: 19px; }
+.shell-output {
+  flex: 1; margin: 0; padding: 10px 12px; overflow: auto; overscroll-behavior: contain;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  color: #cfe3cf; background: #0f1216;
+}
+.shell-mobile-actions { display: none; }
+.shell-mini {
+  position: fixed; left: var(--sidenav-collapsed); right: 0; bottom: 0; z-index: 180;
+  height: 42px; display: flex; align-items: center;
+  background: #171b21; color: #dce7dc; border-top: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 -4px 16px rgba(0,0,0,.3);
+}
+.shell-mini-main {
+  flex: 1; height: 42px; border: 0; background: transparent; color: inherit;
+  display: flex; align-items: center; gap: 8px; padding: 0 12px; cursor: pointer; text-align: left;
+}
+.shell-mini-main .material-icons { font-size: 19px; }
+.shell-mini-live { width: 7px; height: 7px; border-radius: 50%; background: #66bb6a; }
+.shell-mini-btn {
+  width: 42px; height: 42px; border: 0; background: transparent; color: #aab6c2;
+  display: grid; place-items: center; cursor: pointer;
+}
+.shell-mini-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+
+@media (max-width: 760px) {
+  .shell-panel, .shell-mini {
+    left: 0; right: 0; bottom: 58px; border-radius: 12px 12px 0 0;
+  }
+  .shell-panel { height: 58vh; max-height: 74vh; min-height: 240px; }
+  .shell-panel.tall { height: 78vh; max-height: 88vh; }
+  .shell-head { min-height: 42px; }
+  .shell-tab { height: 42px; font-size: 12px; padding-left: 10px; }
+  .shell-actions { display: none; }
+  .shell-mobile-actions {
+    display: flex; flex: none; border-top: 1px solid rgba(255,255,255,.1);
+    background: #171b21;
+  }
+  .shell-mobile-actions button {
+    flex: 1; min-width: 0; height: 54px; border: 0; border-right: 1px solid rgba(255,255,255,.07);
+    background: transparent; color: #aab6c2; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; font-size: 10px; cursor: pointer;
+  }
+  .shell-mobile-actions button:last-child { border-right: 0; }
+  .shell-mobile-actions .material-icons { font-size: 20px; }
+  .shell-mini { height: 46px; }
+  .shell-mini-main, .shell-mini-btn { height: 46px; }
 }

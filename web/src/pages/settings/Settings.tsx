@@ -144,6 +144,8 @@ export function SettingsNetworkingPage() {
   const [reconIface, setReconIface] = useState("");
   const [clientStatus, setClientStatus] = useState<any>(null);
   const [scanResults, setScanResults] = useState<any[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const [scanned, setScanned] = useState(false);
   const [selectedAp, setSelectedAp] = useState<any>(null);
   const [password, setPassword] = useState("");
   const [hostname, setHostname] = useState("");
@@ -185,11 +187,19 @@ export function SettingsNetworkingPage() {
     catch (e: any) { snack(e.message, true); }
   };
   const scan = async () => {
+    setScanning(true);
+    setScanned(false);
     try {
       const r = await post<{ results: any[] }>("/api/settings/networking/clientmode/scan", {});
       setScanResults(r.results || []);
       if (!selectedAp && r.results?.length) setSelectedAp(r.results[0]);
-    } catch (e: any) { snack(e.message, true); }
+      setScanned(true);
+    } catch (e: any) {
+      snack(e.message, true);
+      setScanned(true);
+    } finally {
+      setScanning(false);
+    }
   };
   const connect = async () => {
     if (!selectedAp) return;
@@ -220,9 +230,20 @@ export function SettingsNetworkingPage() {
           </div>
           <div className="row">
             <Field label="Interface" value="wlan2" onChange={() => {}} options={[{ value: "wlan2", label: "wlan2" }]} />
-            <button className="btn btn-primary" onClick={scan}>Scan</button>
+            <button className="btn btn-primary" onClick={scan} disabled={scanning}>
+              {scanning ? "Scanning…" : "Scan"}
+            </button>
           </div>
-          {scanResults.length > 0 && (
+          {scanning && (
+            <div className="scan-status">
+              <span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} />
+              Scanning for nearby networks…
+            </div>
+          )}
+          {!scanning && scanned && scanResults.length === 0 && (
+            <div className="empty" style={{ padding: "14px 0" }}>No networks found.</div>
+          )}
+          {!scanning && scanResults.length > 0 && (
             <div className="table-wrap" style={{ maxHeight: 200, overflow: "auto" }}>
               <table className="mat">
                 <thead><tr><th>SSID</th><th>Signal</th><th>Security</th></tr></thead>

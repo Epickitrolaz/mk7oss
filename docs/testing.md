@@ -301,3 +301,26 @@ Screenshots: [running tasks](screens/mk7oss-tasks-live.png),
 [campaign FAB on phone](screens/mk7oss-campaigns-mobile.png),
 [AP action buttons on phone](screens/mk7oss-ap-actions-mobile.png),
 [toggle spacing on phone](screens/mk7oss-toggles-mobile.png).
+
+## 12. Sidebar, network scan feedback and bottom console
+
+* **Sidebar scrollbar**: `.nav-list` no longer creates a horizontal scrollbar
+  when the sidebar is collapsed. At desktop width `scrollWidth == clientWidth`.
+* **Client-mode scan feedback**: pressing Scan disables the button, changes it
+  to “Scanning…”, shows a spinner with “Scanning for nearby networks…”, and
+  shows “No networks found.” if the result is empty.
+* **Bottom console**: the modal `ConsoleDialog` was replaced by a docked
+  `ShellPanel`:
+  - opens at the bottom of the screen (above the phone navigation bar)
+  - tabs for System, PineAP and Kernel logs, with an add menu and per-tab close
+  - minimize collapses it to a slim bar with the active tab and live dot
+  - desktop header actions: Clear, Copy, Download, Taller, Minimize, Close
+  - phone action bar: Clear, Copy, Save, Hide, Close with 54 px touch targets
+  - logs are fetched from the new `GET /api/logging/tail` endpoint every 3 s,
+    so the console works through the emulator proxy (SSE streaming could not
+    pass through it). System/PineAP/Kernel use `logread`/`dmesg` on the device;
+    mock mode tails files with byte offsets.
+  - Clear pauses the active tab and turns into Resume, so old lines do not
+    immediately return; Resume reloads the current tail.
+
+Screenshot: [bottom console on phone](screens/mk7oss-shell-mobile.png).

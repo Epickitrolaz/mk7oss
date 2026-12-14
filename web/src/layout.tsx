@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth";
 import { useTheme } from "./theme";
-import { apiUrl, get, getToken, post, del, put } from "./api";
+import { get, post, del, put } from "./api";
 import { Dialog, Icon, Logo, PineappleMark, useInterval, timeAgo, useSnack } from "./components";
+import { ShellPanel } from "./shell";
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
@@ -105,8 +106,8 @@ export function Layout() {
   }, [expanded]);
 
   useEffect(() => {
-    document.body.style.overflow = showNotifications || showAbout || showConsole || showMenu ? "hidden" : "";
-  }, [showNotifications, showAbout, showConsole, showMenu]);
+    document.body.style.overflow = showNotifications || showAbout || showMenu ? "hidden" : "";
+  }, [showNotifications, showAbout, showMenu]);
 
   const markAllRead = async () => {
     try { await put("/api/notifications/read"); } catch { /* ignore */ }
@@ -314,7 +315,7 @@ export function Layout() {
         </Dialog>
       )}
 
-      {showConsole && <ConsoleDialog onClose={() => setShowConsole(false)} />}
+      {showConsole && <ShellPanel onClose={() => setShowConsole(false)} expanded={expanded} />}
 
       {showMenu && (
         <Dialog title="Menu" onClose={() => setShowMenu(false)} small
@@ -335,34 +336,3 @@ export function Layout() {
   );
 }
 
-function ConsoleDialog({ onClose }: { onClose: () => void }) {
-  const [lines, setLines] = useState<string[]>([]);
-  const [input, setInput] = useState("");
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const es = new EventSource(apiUrl(`/api/logging/system?token=${encodeURIComponent(getToken())}`));
-    es.onmessage = (e) => setLines((l) => [...l.slice(-500), e.data]);
-    es.onerror = () => es.close();
-    return () => es.close();
-  }, []);
-
-  useEffect(() => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [lines]);
-
-  return (
-    <Dialog title="Console" subtitle="System log" onClose={onClose} wide
-      actions={<button className="btn" onClick={onClose}>Close</button>}>
-      <div ref={box} className="monospace" style={{ background: "#111", color: "#d7ffd7", height: 360, overflow: "auto", padding: 12, borderRadius: 4, fontSize: 12 }}>
-        {lines.length === 0 ? "Waiting for log output…" : lines.map((l, i) => <div key={i}>{l}</div>)}
-      </div>
-      <div className="row" style={{ marginTop: 8 }}>
-        <input className="monospace" style={{ flex: 1, padding: 8, border: "1px solid #ddd", borderRadius: 4 }}
-          value={input} onChange={(e) => setInput(e.target.value)} placeholder="Console input is not available in this build"
-          disabled />
-        <button className="btn btn-primary" disabled>Send</button>
-      </div>
-    </Dialog>
-  );
-}

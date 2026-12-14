@@ -115,6 +115,8 @@ def main():
     c.ok(v.get("success") is True, "hostname set", v)
     st, v = c.call("GET", "/api/settings/management/hostname")
     c.ok(v.get("hostname") == "pineapple-lab", "hostname read", v)
+    st, v = c.call("GET", "/api/logging/tail?source=system")
+    c.ok(st == 200 and isinstance(v.get("lines"), list) and "offset" in v, "log tail", v)
     st, v = c.call("GET", "/api/settings/resources")
     c.ok(st == 200 and isinstance(v, list) and v and "usep" in v[0], "resources", v)
     st, v = c.call("GET", "/api/settings/networking/interfaces")

@@ -445,9 +445,15 @@ static int stream_file_tail(http_req *req, const char *path, int follow)
     if (write(req->fd, head, strlen(head)) <= 0) return 2;
     FILE *f = fopen(rooted(path), "r");
     if (!f) { close(req->fd); return 2; }
+    /* Start with a small tail so the console is not empty on open, then
+       follow new lines. */
     fseek(f, 0, SEEK_END);
+    long end = ftell(f);
+    long start = end > 8192 ? end - 8192 : 0;
+    fseek(f, start, SEEK_SET);
     char line[4096];
     int idle = 0;
+    if (start > 0 && fgets(line, sizeof(line), f)) { /* discard partial line */ }
     for (;;) {
         if (fgets(line, sizeof(line), f)) {
             char payload[8192];
@@ -490,6 +496,75 @@ int h_slog(http_req *req, http_res *res)
 {
     (void)res;
     return stream_file_tail(req, "/var/log/messages", 1);
+}
+
+static int add_log_lines(jval *arr, const char *data, int max_lines)
+{
+    const char *p = data ? data : "";
+    int total = 0, idx = 0, added = 0;
+    for (const char *q = p; *q; ) {
+        const char *e = strchr(q, '\n');
+        if (e) { total++; q = e + 1; }
+        else { if (*q) total++; break; }
+    }
+    int skip = total > max_lines ? total - max_lines : 0;
+    while (*p) {
+        const char *e = strchr(p, '\n');
+        size_t n = e ? (size_t)(e - p) : strlen(p);
+        if (n > 1024) n = 1024;
+        if (n > 0 && idx++ >= skip) {
+            char *line = xstrndup(p, n);
+            json_arr_add(arr, json_str(line));
+            free(line);
+            added++;
+        }
+        if (!e) break;
+        p = e + 1;
+    }
+    return added;
+}
+
+int h_logs_tail(http_req *req, http_res *res)
+{
+    const char *source = http_query_get(req, "source");
+    jval *arr = json_arr();
+    jval *o = json_obj();
+    if (!is_mock()) {
+        /* OpenWrt's logd keeps the system log in memory, so read it with
+           logread/dmesg rather than expecting /var/log/messages. */
+        const char *cmd = "logread";
+        if (source && str_eq(source, "kernel")) cmd = "dmesg";
+        else if (source && str_eq(source, "pineap"))
+            cmd = "logread | grep -iE 'pineap|mk7d'";
+        char *out = run_out("%s", cmd);
+        add_log_lines(arr, out, 60);
+        free(out);
+        json_obj_setbool(o, "reset", 1);
+        json_obj_setint(o, "offset", 0);
+        json_obj_set(o, "lines", arr);
+        http_send_json(req, res, 200, o);
+        return 0;
+    }
+    const char *path = "/var/log/messages";
+    if (source && str_eq(source, "pineap")) path = "/var/log/pineap.log";
+    else if (source && str_eq(source, "kernel")) path = "/var/log/kern.log";
+    size_t len = 0;
+    char *data = read_file(rooted(path), &len);
+    long offset = -1;
+    const char *os = http_query_get(req, "offset");
+    if (os && *os) offset = atol(os);
+    long start;
+    if (offset >= 0 && (size_t)offset <= len)
+        start = offset;
+    else
+        start = len > 8192 ? (long)len - 8192 : 0;
+    if (data) add_log_lines(arr, data + start, 120);
+    json_obj_setbool(o, "reset", 0);
+    json_obj_setint(o, "offset", (long long)len);
+    json_obj_set(o, "lines", arr);
+    free(data);
+    http_send_json(req, res, 200, o);
+    return 0;
 }
 
 int h_logging_location(http_req *req, http_res *res)
