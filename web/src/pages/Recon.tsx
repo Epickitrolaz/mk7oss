@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { del, get, post, put, b64encode } from "../api";
+import { useTheme } from "../theme";
 import {
   BarChart, Card, Dialog, DoughnutChart, Empty, Field, Icon, InnerTabs, Paginator,
   Toggle, useInterval, useSnack,
@@ -42,6 +43,7 @@ function securityName(mask: number) {
 
 export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" | "handshakes" }) {
   const snack = useSnack();
+  const { theme } = useTheme();
   const [tab, setTab] = useState<"scanning" | "handshakes">(initialTab);
   useEffect(() => { setTab(initialTab); }, [initialTab]);
   const [status, setStatus] = useState<ScanStatus | null>(null);
@@ -124,7 +126,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
 
   const startScan = async () => {
     try {
-      await post("/api/recon/start", { live: false, autoHandshake, scan_time: duration, band });
+      await post("/api/recon/start", { live: false, autoHandshake, scan_time: duration, continuous: duration === 0, band });
       snack("Started Recon Scan");
       await loadStatus();
       setTimeout(loadScans, 800);
@@ -213,7 +215,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
     <div className="page">
       <div className="page-tabs">
         <button className={"page-tab" + (tab === "scanning" ? " active" : "")} onClick={() => setTab("scanning")}>
-          <Icon name="radar" /> Scanning
+          <Icon name="settings_input_antenna" /> Scanning
         </button>
         <button className={"page-tab" + (tab === "handshakes" ? " active" : "")} onClick={() => setTab("handshakes")}>
           <Icon name="vpn_key" /> Handshakes
@@ -228,7 +230,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
                 <div className="empty" style={{ padding: "30px 8px" }}>No wireless landscape data is available yet.</div>
               ) : (
                 <>
-                  <div style={{ height: 150 }}><DoughnutChart labels={["APs", "Clients", "Unassociated"]}
+                  <div style={{ height: 150 }}><DoughnutChart key={theme} labels={["APs", "Clients", "Unassociated"]}
                     values={[summary.numAps, summary.numAssociatedClients, summary.numUnassociatedClients]}
                     colors={["#43a047", "#1e88e5", "#8e24aa"]} /></div>
                   <div className="chart-legend">
@@ -240,7 +242,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
             </Card>
             <Card title="Channel Distribution">
               {channelEntries.length === 0 ? <div className="empty" style={{ padding: "30px 8px" }}>No channel distribution data is available yet.</div> : (
-                <div style={{ height: 190 }}><BarChart labels={channelEntries.map(([c]) => c)} values={channelEntries.map(([, n]) => n)} /></div>
+                <div style={{ height: 190 }}><BarChart key={theme} labels={channelEntries.map(([c]) => c)} values={channelEntries.map(([, n]) => n)} /></div>
               )}
             </Card>
             <Card title="Handshakes">
@@ -286,7 +288,10 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
           </div>
           {status?.scanRunning && (
             <div className="card" style={{ padding: 12 }}>
-              <div className="row between small"><span>Scanning…</span><span>{status.scanPercent}%</span></div>
+              <div className="row between small">
+                <span>{status.continuous ? "Scanning continuously…" : "Scanning…"}</span>
+                <span>{status.scanPercent}%{status.continuous ? " of pass" : ""}</span>
+              </div>
               <div className="progress" style={{ marginTop: 6 }}><i style={{ width: `${status.scanPercent}%` }} /></div>
             </div>
           )}
@@ -301,7 +306,7 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
                 <Field label="Search" value={search} onChange={setSearch} />
                 <div className="segmented">
                   <button className="active"><Icon name="view_list" /></button>
-                  <button><Icon name="grid_view" /></button>
+                  <button><Icon name="dashboard" /></button>
                 </div>
               </div>
             </div>
@@ -422,11 +427,19 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
                 <span className="k">WPS</span><span>{detail.row.wps ? "Yes" : "No"}</span>
                 <span className="k">MFP</span><span>{detail.row.mfp ? "Yes" : "No"}</span>
               </div>
-              <div className="row wrap" style={{ marginTop: 16 }}>
-                <button className="btn btn-flat" onClick={() => addSsidPool(detail.row.ssid)}>Add SSID to PineAP Pool</button>
-                <button className="btn btn-flat" onClick={() => addSsidFilter(detail.row.ssid)}>Add SSID to Filter</button>
-                <button className="btn btn-flat" onClick={() => { setHsTarget({ bssid: detail.row.bssid, ssid: detail.row.ssid, channel: String(detail.row.channel) }); setShowStartHs(true); setDetail(null); }}>Capture Handshake</button>
-                <button className="btn btn-danger" onClick={() => deauthAp(detail.row)}>Deauth AP</button>
+              <div className="action-grid">
+                <button className="btn btn-outline" onClick={() => addSsidPool(detail.row.ssid)}>
+                  <Icon name="add" /> Add SSID to PineAP Pool
+                </button>
+                <button className="btn btn-outline" onClick={() => addSsidFilter(detail.row.ssid)}>
+                  <Icon name="filter_list" /> Add SSID to Filter
+                </button>
+                <button className="btn btn-outline" onClick={() => { setHsTarget({ bssid: detail.row.bssid, ssid: detail.row.ssid, channel: String(detail.row.channel) }); setShowStartHs(true); setDetail(null); }}>
+                  <Icon name="vpn_key" /> Capture Handshake
+                </button>
+                <button className="btn btn-outline btn-danger" onClick={() => deauthAp(detail.row)}>
+                  <Icon name="close" /> Deauth AP
+                </button>
               </div>
             </>
           ) : (
@@ -437,9 +450,13 @@ export function ReconPage({ tab: initialTab = "scanning" }: { tab?: "scanning" |
                 <span className="k">Broadcast probes</span><span>{detail.row.broadcast_probes}</span>
                 <span className="k">Direct probes</span><span>{detail.row.direct_probes}</span>
               </div>
-              <div className="row wrap" style={{ marginTop: 16 }}>
-                <button className="btn btn-flat" onClick={() => addMacFilter(detail.row.mac)}>Add Client to Filter</button>
-                <button className="btn btn-danger" onClick={() => deauthClient(detail.row)}>Deauth Client</button>
+              <div className="action-grid">
+                <button className="btn btn-outline" onClick={() => addMacFilter(detail.row.mac)}>
+                  <Icon name="filter_list" /> Add Client to Filter
+                </button>
+                <button className="btn btn-outline btn-danger" onClick={() => deauthClient(detail.row)}>
+                  <Icon name="close" /> Deauth Client
+                </button>
               </div>
             </>
           )}

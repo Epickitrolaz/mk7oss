@@ -45,8 +45,9 @@ On top of the device defaults (`kmod-usb2`, `kmod-usb-ohci`,
   `kmod-usb-net-cdc-ether`, `iw`, `iwinfo`.
 * storage — `kmod-sdhci-mt7620`, `kmod-mmc`, `kmod-fs-ext4`,
   `kmod-fs-vfat`, `kmod-fs-msdos`, `block-mount`.
+* `px5g-wolfssl` — tiny X.509 generator for the enterprise AP certificate.
 
-Explicitly disabled: LuCI, uhttpd, Python, `wpad-openssl`, `openssl-util`.
+Explicitly disabled: LuCI, uhttpd, Python and `wpad-openssl`.
 
 ## Build
 
@@ -121,7 +122,13 @@ the eMMC overlay survives upgrades and its whiteouts can hide new
 `/etc/uci-defaults` scripts from a freshly flashed squashfs.
 
 The package also ships `/etc/config/fstab` so preinit mounts the whole eMMC
-as extroot on the very first boot.
+as extroot on the very first boot, and `/etc/pineapple/diagnostics.sh`, which
+backs the UI's diagnostics panel.
+
+The UI theme is stored on the device as the UCI option
+`system.@system[0].mk7oss_theme` and exposed through
+`GET/PUT /api/settings/ui/theme` (GET is public so the login screen can be
+themed, PUT requires authentication).
 
 ## Emulator testing
 

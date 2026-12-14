@@ -103,10 +103,20 @@ def main():
     c.ok(v.get("success") is True, "timezone set", v)
     st, v = c.call("GET", "/api/settings/timezone")
     c.ok(v.get("timezone") == "Europe/Berlin", "timezone read")
+    st, v = c.call("GET", "/api/settings/ui/theme")
+    c.ok(st == 200 and v.get("theme") in ("light", "dark"), "theme read", v)
+    st, v = c.call("PUT", "/api/settings/ui/theme", {"theme": "dark"})
+    c.ok(st == 200 and v.get("success") is True, "theme set", v)
+    st, v = c.call("GET", "/api/settings/ui/theme")
+    c.ok(v.get("theme") == "dark", "theme persisted", v)
+    st, v = c.call("PUT", "/api/settings/ui/theme", {"theme": "light"})
+    c.ok(st == 200, "theme reset", v)
     st, v = c.call("PUT", "/api/settings/management/hostname", {"hostname": "pineapple-lab"})
     c.ok(v.get("success") is True, "hostname set", v)
     st, v = c.call("GET", "/api/settings/management/hostname")
     c.ok(v.get("hostname") == "pineapple-lab", "hostname read", v)
+    st, v = c.call("GET", "/api/logging/tail?source=system")
+    c.ok(st == 200 and isinstance(v.get("lines"), list) and "offset" in v, "log tail", v)
     st, v = c.call("GET", "/api/settings/resources")
     c.ok(st == 200 and isinstance(v, list) and v and "usep" in v[0], "resources", v)
     st, v = c.call("GET", "/api/settings/networking/interfaces")
@@ -145,6 +155,8 @@ def main():
     c.ok(v.get("success") is True, "pineap settings update", v)
     st, v = c.call("GET", "/api/pineap/summary")
     c.ok(v.get("karmaNetwork") == "on" and "ssidFilterLen" in v, "summary reflects karma", v)
+    st, v = c.call("GET", "/api/pineap/enterprise/cert")
+    c.ok(st == 200 and "installed" in v and "generating" in v, "enterprise cert status", v)
 
     st, v = c.call("GET", "/api/pineap/ssids")
     c.ok(isinstance(v.get("ssids"), str), "ssid pool is a string", v)
@@ -200,6 +212,13 @@ def main():
     c.ok(v.get("scanRunning") is False and "scanPercent" in v, "recon idle", v)
     st, v = c.call("GET", "/api/recon/capabilities")
     c.ok(v.get("fiveGhz") is True, "recon capabilities", v)
+    st, v = c.call("POST", "/api/recon/start",
+                   {"live": False, "autoHandshake": False, "scan_time": 0,
+                    "continuous": True, "band": "0"})
+    c.ok(st == 200 and v.get("continuous") is True and v.get("scanDuration") == 0,
+         "continuous recon start", v)
+    c.call("POST", "/api/recon/stop", {})
+    time.sleep(0.4)
     st, v = c.call("POST", "/api/recon/start",
                    {"live": False, "autoHandshake": False, "scan_time": 1, "band": "0"})
     c.ok(st == 200 and v.get("scanRunning") is True and "scanID" in v, "recon start", v)

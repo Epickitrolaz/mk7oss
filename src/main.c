@@ -42,6 +42,7 @@ static http_route routes[] = {
     R("GET", "/api/setupLocal", h_setup_local, N),
     R("POST", "/api/setup", h_setup, N),
     R("GET", "/api/checkUpdating", h_check_updating, N),
+    R("GET", "/api/settings/ui/theme", h_settings_theme, N),
 
     /* system */
     R("GET", "/api/status", h_status, A),
@@ -56,6 +57,8 @@ static http_route routes[] = {
     R("GET", "/api/logging/system", h_logging_system, A),
     R("GET", "/api/logging/pineap", h_logging_pineap, A),
     R("*", "/api/logging/pineap/location", h_logging_location, A),
+    R("GET", "/api/logging/tail", h_logs_tail, A),
+    R("GET", "/ws/terminal", h_terminal_ws, A),
     R("GET", "/api/settings/developer/dinfo", h_dinfo, A),
     R("GET", "/api/settings/developer/klog", h_klog, A),
     R("GET", "/api/settings/developer/slog", h_slog, A),
@@ -73,6 +76,7 @@ static http_route routes[] = {
     R("*", "/api/settings/leds", h_settings_leds, A),
     R("*", "/api/settings/button", h_settings_button, A),
     R("*", "/api/settings/timezone", h_settings_timezone, A),
+    R("PUT", "/api/settings/ui/theme", h_settings_theme, A),
     R("PUT", "/api/settings/synctime", h_settings_synctime, A),
     R("GET", "/api/settings/resources", h_settings_resources, A),
     R("GET", "/api/settings/usb", h_settings_usb, A),

@@ -656,6 +656,7 @@ int h_pineap_enterprise_cert(http_req *req, http_res *res)
     if (!strcmp(req->method, "GET")) {
         jval *o = json_obj();
         json_obj_setbool(o, "installed", file_exists(cert));
+        json_obj_setbool(o, "generating", file_exists(rooted("/tmp/mk7cert.pending")));
         http_send_json(req, res, 200, o);
         return 0;
     }
@@ -681,13 +682,18 @@ int h_pineap_enterprise_generatecert(http_req *req, http_res *res)
     (void)body;
     json_free(body);
     if (!is_mock()) {
+        char *pending = xstrdup(rooted("/tmp/mk7cert.pending"));
+        write_file(pending, "", 0);
         if (fork() == 0) {
             run_q("cd /etc/pineapple && "
-                  "openssl req -x509 -newkey rsa:2048 -nodes -days 3650 "
-                  "-subj '/CN=PineAP Enterprise' "
-                  "-keyout enterprise_key.pem -out enterprise_cert.pem >/dev/null 2>&1");
+                  "/usr/sbin/px5g selfsigned -days 3650 -newkey rsa:2048 "
+                  "-keyout enterprise_key.pem -out enterprise_cert.pem "
+                  "-subj /CN=PineAPEnterprise >/dev/null 2>&1; "
+                  "sleep 5");
+            unlink(pending);
             _exit(0);
         }
+        free(pending);
     }
     http_send_json(req, res, 200, json_ok());
     return 0;

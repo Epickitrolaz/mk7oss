@@ -37,7 +37,7 @@ export SSH_ASKPASS_REQUIRE=force DISPLAY=${DISPLAY:-:0}
 SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
      -o PreferredAuthentications=password -o PubkeyAuthentication=no \
      -o ConnectTimeout=10 ${SSH_OPTS:-}"
-SCP="scp -q -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+SCP="scp -O -q -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
      -o PreferredAuthentications=password -o PubkeyAuthentication=no ${SSH_OPTS:-}"
 
 if [ "$MODE" = "--restore" ]; then
@@ -58,8 +58,8 @@ fi
 cd "$HERE"
 make device
 TMP=$(mktemp /tmp/mk7oss-dist-XXXX.tgz)
-tar czf "$TMP" -C "$HERE" build/mk7d.mips ui init
-$SCP "$TMP" "$HOST:/tmp/mk7oss-dist.tgz"
+tar czf "$TMP" -C "$HERE" build/mk7d.mips ui init firmware/mk7oss/files/etc/pineapple/diagnostics.sh
+$SSH "$HOST" 'cat > /tmp/mk7oss-dist.tgz' < "$TMP"
 rm -f "$TMP"
 $SSH "$HOST" '
     set -e
@@ -76,6 +76,8 @@ $SSH "$HOST" '
     cp -r /tmp/mk7oss-dist/ui/. /usr/share/mk7oss/ui/
     cp /tmp/mk7oss-dist/init/mk7d /tmp/mk7oss-dist/init/pineapd /etc/init.d/
     chmod 755 /etc/init.d/mk7d /etc/init.d/pineapd
+    cp /tmp/mk7oss-dist/firmware/mk7oss/files/etc/pineapple/diagnostics.sh /etc/pineapple/diagnostics.sh
+    chmod 755 /etc/pineapple/diagnostics.sh
     rm -f /etc/rc.d/S99pineapple /etc/rc.d/S99pineapd
     /etc/init.d/mk7d enable; /etc/init.d/pineapd enable
     /etc/init.d/mk7d restart; /etc/init.d/pineapd restart

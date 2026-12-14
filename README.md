@@ -81,6 +81,13 @@ console hosts the same UI build at `/pineapple/`.
   layout, styling and workflows: login, setup wizard, dashboard, recon,
   PineAP sections, clients, filters, campaigns, logging and settings.
   Source lives in `web/`, the production build is installed as `ui/`.
+* Dark mode persisted on the device (UCI), not in a browser cookie; the
+  preference applies to the login and setup screens too.
+* Responsive phone layout with bottom navigation, scrollable tables and
+  touch-sized controls, plus a centred wide-screen layout for large monitors.
+* Hak5-only options such as Cloud C2 are not exposed in the UI.
+* Bottom-docked, resizable root shell with independent PTY tabs and a mobile
+  key bar (Ctrl, Esc, Tab, arrows, ^C, ^D, Enter).
 
 ## Build
 

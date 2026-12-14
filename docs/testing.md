@@ -207,3 +207,118 @@ Not tested on physical hardware yet. The remaining hardware-only risks are
 the MT7603 calibration/MAC from the factory partition and USB radio
 enumeration; the image keeps the official DTS and `kmod-mt7603`,
 `kmod-mt7601u`, `kmod-mt76x2u` drivers for those.
+
+## 10. UI refresh
+
+The React UI was reworked and verified in a local `mk7d --mock` instance with
+Playwright at desktop (1440×900 and 2560×1440) and phone (390×844) sizes:
+
+* **Dark mode**: toolbar switch and Settings → Appearance toggle. The choice
+  is stored in UCI (`system.mk7oss_theme`) through
+  `GET/PUT /api/settings/ui/theme`; there is no theme cookie. The UI fetches
+  the device value before painting, so the login and setup screens open in the
+  saved theme. Reloading after switching returned `dark`, and the API read
+  back the same value.
+* **Notifications**: the activity banner now uses the notification's
+  `displayed` flag. Showing it writes `displayed=1` on the device and a
+  dismissal marks it read; the banner no longer reappears on the next poll or
+  after a reload. (`PUT /api/notifications/{id}/displayed` previously matched
+  the read action because the route has no second path parameter; fixed.)
+* **Login/setup logo**: the login logo is centred with a flex wrapper and the
+  setup wizard has a centred logo above its card. Measured centres match the
+  card centre exactly.
+* **Mobile**: below 760 px the side navigation becomes a fixed bottom bar,
+  the toolbar brand text hides, card padding shrinks, page tabs scroll
+  horizontally, dialogs and tables stay inside the viewport, and the document
+  has no horizontal overflow (`scrollWidth == innerWidth` at 390 px).
+* **Large displays**: page content is capped at 1900 px and centred, with
+  wider grid spacing and larger metrics above 1600 px.
+* **Hak5 options**: Cloud C2 was removed from Networking and Advanced, and
+  the remaining documentation links point at the MK7OSS project instead of
+  Hak5.
+* **Icons**: several newer Material Icons ligatures (`dark_mode`,
+  `light_mode`, `terminal`, `menu_book`, `logout`, `radar`, `grid_view`) are
+  not in the bundled icon font and rendered as text/blank. They were replaced
+  with glyphs present in the font (sun/moon, code, library, exit, antenna,
+  dashboard), so every toolbar and menu icon now measures one glyph.
+* **Diagnostics**: `/etc/pineapple/diagnostics.sh` is shipped again and the
+  handler falls back to an inline collector if the script is missing; the
+  `completed` flag is now backed by `/tmp/mk7diag.done`. A mock run produced
+  ~24 KB of output and reported `completed: true`.
+
+The emulator console at `http://<host>:8088/pineapple/` proxies the device
+API. It previously only forwarded GET/POST, so PUT/DELETE calls from the UI
+(theme, notification display/read/delete) failed with 501. The MK7Emu console
+now forwards PUT/DELETE/PATCH as well; the flows above were repeated through
+that URL against the live emulator. Direct device access on port 1471 was not
+affected.
+
+Screenshots: [dark dashboard](screens/mk7oss-dark-desktop.png),
+[dark mobile](screens/mk7oss-dark-mobile.png),
+[dark settings](screens/mk7oss-dark-settings.png),
+[login](screens/mk7oss-login-dark.png),
+[setup](screens/mk7oss-setup-dark.png).
+
+## 11. UI polish (layout, tasks, recon)
+
+Second pass over the phone layout and live task feedback:
+
+* **Campaign FAB**: on phones the floating add button now sits 14 px above
+  the bottom navigation instead of underneath it.
+* **Subtabs**: `PageTabs` now uses React Router's location instead of
+  `window.location.pathname` (which is always `/` under HashRouter), so
+  exactly one top tab is highlighted. The tab strip scrolls the active tab
+  into view after navigation instead of jumping back to `scrollLeft=0`.
+* **Running tasks**: the notification sheet has a "Running tasks" section fed
+  by `/api/recon/status`, `/api/pineap/handshakes/check` and the new
+  `generating` flag on `/api/pineap/enterprise/cert`. It shows scan ID, band,
+  continuous/duration, percentage, handshake capture and certificate
+  generation. A pulsing dot on the bell indicates activity even with no
+  unread notifications.
+* **Enterprise certificate**: generation now uses `px5g-wolfssl` (small, no
+  OpenSSL CLI dependency) and leaves a `/tmp/mk7cert.pending` marker for five
+  seconds so the task is visible. A live run generated a valid certificate
+  and changed the task from `generating: true` to `installed: true`.
+* **Continuous recon**: the UI sends an explicit `continuous` flag and the
+  backend prefers `scan_time` over stale `scanDuration`; a live continuous
+  scan was still running after 45 s and reported `scanDuration: 0`. The mock
+  scanner also had a `fd == 0` check that made mock scans exit immediately
+  (`-1` is truthy); fixed to `fd < 0`.
+* **Band filtering**: 2.4 GHz-only and 5 GHz-only scans now discard frames
+  whose radiotap channel is in the other band. This prevents 5 GHz BSSes from
+  appearing in a 2.4 GHz scan when the monitor VIF cannot leave its current
+  band (the emulator's hwsim monitor currently starts on a 5 GHz radio).
+* **Dialogs**: desktop dialogs have a fixed header, scrollable body, bordered
+  action bar and aligned close button. On phones they become bottom sheets
+  with rounded top corners, safe-area padding and a slide-up animation.
+  AP/client actions (SSID pool, filters, handshake capture, deauth) are real
+  outlined buttons with icons instead of flat text links; dialog footer
+  actions are outlined buttons as well.
+* **Toggle spacing**: adjacent Enabled/Hidden (and similar) switches are
+  wrapped in a flex row with a 28 px gap; they no longer overlap on phones.
+
+Screenshots: [running tasks](screens/mk7oss-tasks-live.png),
+[campaign FAB on phone](screens/mk7oss-campaigns-mobile.png),
+[AP action buttons on phone](screens/mk7oss-ap-actions-mobile.png),
+[toggle spacing on phone](screens/mk7oss-toggles-mobile.png).
+
+## 12. Sidebar, network scan feedback and bottom console
+
+* **Sidebar scrollbar**: `.nav-list` no longer creates a horizontal scrollbar
+  when the sidebar is collapsed. At desktop width `scrollWidth == clientWidth`.
+* **Client-mode scan feedback**: pressing Scan disables the button, changes it
+  to “Scanning…”, shows a spinner with “Scanning for nearby networks…”, and
+  shows “No networks found.” if the result is empty.
+* **Bottom shells**: the modal console was replaced by a docked `ShellPanel`
+  backed by real PTYs (`GET /ws/terminal` WebSocket, one shell per tab):
+  - opens at the bottom of the screen (above the phone navigation bar)
+  - tabs are independent root shells; the plus button opens a new shell and
+    each tab has its own close control
+  - minimize collapses it to a slim bar; sessions stay alive
+  - drag the handle at the top edge to resize the panel
+  - desktop keyboard goes straight to xterm.js; the phone key bar provides
+    Ctrl (sticky), Esc, Tab, arrows, ^C, ^D and Enter
+  - binary WebSocket frames carry keystrokes/output; text frames carry
+    terminal resize control messages
+
+Screenshot: [root shells on phone](screens/mk7oss-terminal-mobile.png).
