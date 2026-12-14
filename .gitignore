@@ -4,3 +4,6 @@ __pycache__/
 web/node_modules/
 web/dist/
 web/tsconfig.tsbuildinfo
+firmware/out/
+firmware/mk7oss/src/
+firmware/mk7oss/files/usr/share/mk7oss/ui/

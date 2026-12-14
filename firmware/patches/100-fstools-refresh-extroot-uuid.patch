@@ -1,0 +1,25 @@
+--- a/block.c
++++ b/block.c
+@@ -1416,9 +1416,19 @@
+ 	if (*uuid && !strcasecmp(uuid, pr->uuid))
+ 		return 0;
+ 
+-	ULOG_ERR("extroot: UUID mismatch (root: %s, %s: %s)\n", pr->uuid,
+-		 basename(path), uuid);
+-	return -1;
++	/*
++	 * The overlay device survives sysupgrade while the squashfs root
++	 * UUID changes with every build.  The vendor firmware keeps using
++	 * the overlay in this case; refresh the marker instead of falling
++	 * back to a volatile tmpfs overlay.
++	 */
++	fp = fopen(tag, "w");
++	if (fp) {
++		fputs(pr->uuid, fp);
++		fclose(fp);
++	}
++	ULOG_INFO("extroot: refreshed UUID marker (root: %s)\n", pr->uuid);
++	return 0;
+ }
+ 
+ /*

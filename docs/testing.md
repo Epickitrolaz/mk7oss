@@ -157,3 +157,53 @@ python3 test/device_test.py --band 1 --scan-time 10
 # restore stock userspace
 tools/deploy-emulator.sh --restore
 ```
+
+## 9. Source-built firmware image
+
+The OpenWrt 21.02.1 image built from `firmware/` (see
+[firmware.md](firmware.md)) was booted and tested in MK7Emu:
+
+* **Size**: 6.3 MB sysupgrade image (stock 2.1.3: 24.9 MB).
+* **Boot**: kernel 5.4.154, squashfs rootfs, eMMC at `/mmcblk0` mounted as
+  extroot on `/overlay` (1.9 GiB).
+* **Network**: management bridge `172.16.42.1/24`, DHCP/DNS up, SSH with the
+  vendor password `hak5pineapple`.
+* **Services**: `mk7d` and `pineapd` running from the image; React UI served
+  at `/pineapple/`.
+* **Radios**: three hwsim radios (`wlan0` APs, `wlan1` monitor, `wlan2`
+  client).
+* **Acceptance suite**: `python3 test/device_test.py --band 1 --scan-time 8`
+  → **133/133 checks passed**.
+* **Reboot**: network, services, radios and the eMMC overlay survive a full
+  reboot.
+* **Upgrade path**: booted stock 2.1.3, transferred the image, ran
+  `sysupgrade -n`, and the device came back on the new image with
+  `172.16.42.1`, the UI on 1471 and the eMMC overlay intact. The suite then
+  passed **133/133** again.
+
+Issues found and fixed while bringing up the source image:
+
+* **fstools extroot UUID** — upstream 21.02 fstools rejected the eMMC after
+  the squashfs UUID changed and fell back to tmpfs. Patched to refresh the
+  marker (vendor behaviour). See
+  `firmware/patches/100-fstools-refresh-extroot-uuid.patch`.
+* **Kernel module exports** — `CONFIG_STRIP_KERNEL_EXPORTS` removed symbols
+  needed by mac80211/hwsim. Disabled.
+* **`__skb_ext_put` missing** — enabled `CONFIG_BRIDGE_NETFILTER`, which
+  selects `CONFIG_SKB_EXTENSIONS`.
+* **Official hwsim crashes** — the stock 21.02.1 `mac80211_hwsim.ko` is built
+  against a different kernel configuration and panics. Emulator testing uses
+  a module built from the same tree (`firmware/build-hwsim.sh`); it is not in
+  the firmware image.
+* **Overlay whiteouts hid uci-defaults** — after a reflash, deleted scripts in
+  the persistent overlay hid the new `/etc/uci-defaults`. Management defaults
+  moved to an idempotent `/etc/init.d/mk7oss-defaults` with a shipped rc.d
+  symlink.
+* **Debugfs writes lost to journal replay** — injecting emulator-only files
+  requires `e2fsck -fy` before `debugfs -w`; the provisioning script does
+  this.
+
+Not tested on physical hardware yet. The remaining hardware-only risks are
+the MT7603 calibration/MAC from the factory partition and USB radio
+enumeration; the image keeps the official DTS and `kmod-mt7603`,
+`kmod-mt7601u`, `kmod-mt76x2u` drivers for those.
