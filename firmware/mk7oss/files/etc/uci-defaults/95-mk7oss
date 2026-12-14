@@ -1,0 +1,174 @@
+#!/bin/sh
+# First-boot defaults for MK7OSS.
+mkdir -p /etc/pineapple/mk7oss /var/log /var/run /root/handshakes
+chmod 700 /etc/pineapple/mk7oss
+[ -f /etc/pineapple/version ] || printf '2.1.3\n' > /etc/pineapple/version
+[ -f /etc/pineapple/changelog ] || printf 'MK7OSS\n' > /etc/pineapple/changelog
+[ -f /etc/pineapple/pineap_mode ] || printf 'advanced' > /etc/pineapple/pineap_mode
+[ -f /etc/pineapple/update_channel ] || printf 'stable' > /etc/pineapple/update_channel
+
+# Management network: 172.16.42.1 on the Ethernet port.
+if [ ! -f /etc/config/network ]; then
+	cat > /etc/config/network <<'EOF'
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config globals 'globals'
+	option ula_prefix 'fd10:beed:8509::/48'
+
+config device 'br_lan'
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'eth0'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option netmask '255.255.255.0'
+	option ipaddr '172.16.42.1'
+	option dns '1.1.1.1'
+
+config interface 'wcli'
+	option ifname 'wlan2'
+	option proto 'dhcp'
+	option dns '1.1.1.1'
+EOF
+fi
+
+# The netifd package ships its own /etc/config/network; enforce the MK7
+# management address on top of it (and on top of an existing overlay config).
+uci set network.lan.proto='static'
+uci set network.lan.device='br-lan'
+uci set network.lan.ipaddr='172.16.42.1'
+uci set network.lan.netmask='255.255.255.0'
+uci set network.lan.dns='1.1.1.1'
+if ! uci show network 2>/dev/null | grep -q "name='br-lan'"; then
+	uci set network.br_lan='device'
+	uci set network.br_lan.name='br-lan'
+	uci set network.br_lan.type='bridge'
+	uci set network.br_lan.ports='eth0'
+fi
+uci set network.wcli='interface'
+uci set network.wcli.ifname='wlan2'
+uci set network.wcli.proto='dhcp'
+uci set network.wcli.dns='1.1.1.1'
+uci commit network
+
+if [ ! -f /etc/config/dhcp ]; then
+	cat > /etc/config/dhcp <<'EOF'
+config dnsmasq
+	option domainneeded '1'
+	option boguspriv '1'
+	option localise_queries '1'
+	option rebind_protection '1'
+	option rebind_localhost '1'
+	option local '/lan/'
+	option domain 'lan'
+	option expandhosts '1'
+	option authoritative '1'
+	option readethers '1'
+	option leasefile '/tmp/dhcp.leases'
+	option resolvfile '/tmp/resolv.conf.d/resolv.conf.auto'
+	option nonwildcard '1'
+	option localservice '1'
+	option ednspacket_max '1232'
+
+config dhcp 'lan'
+	option interface 'lan'
+	option start '100'
+	option limit '150'
+	option leasetime '12h'
+	option dhcpv4 'server'
+
+config dhcp 'wcli'
+	option interface 'wcli'
+	option ignore '1'
+
+config odhcpd 'odhcpd'
+	option maindhcp '0'
+	option leasefile '/tmp/hosts/odhcpd'
+	option leasetrigger '/usr/sbin/odhcpd-update'
+	option loglevel '4'
+EOF
+fi
+
+uci set dhcp.lan='dhcp'
+uci set dhcp.lan.interface='lan'
+uci set dhcp.lan.start='100'
+uci set dhcp.lan.limit='150'
+uci set dhcp.lan.leasetime='12h'
+uci set dhcp.lan.dhcpv4='server'
+uci set dhcp.wcli='dhcp'
+uci set dhcp.wcli.interface='wcli'
+uci set dhcp.wcli.ignore='1'
+uci commit dhcp
+
+# Mount the whole eMMC as the overlay, exactly like the vendor firmware.
+if [ ! -f /etc/config/fstab ]; then
+	cat > /etc/config/fstab <<'EOF'
+config global
+	option anon_swap '0'
+	option anon_mount '0'
+	option auto_swap '1'
+	option auto_mount '1'
+	option delay_root '5'
+	option check_fs '0'
+
+config mount
+	option target '/overlay'
+	option device '/dev/mmcblk0'
+	option enabled '1'
+EOF
+elif ! uci show fstab 2>/dev/null | grep -q "target='/overlay'"; then
+	uci add fstab mount >/dev/null
+	uci set fstab.@mount[-1].target='/overlay'
+	uci set fstab.@mount[-1].device='/dev/mmcblk0'
+	uci set fstab.@mount[-1].enabled='1'
+	uci commit fstab
+fi
+
+# Hostname and the three front-panel LEDs.
+uci set system.@system[0].hostname='mk7'
+uci set system.@system[0].timezone='UTC'
+uci commit system
+if ! uci get system.led_blue >/dev/null 2>&1; then
+	uci set system.led_blue='led'
+	uci set system.led_blue.name='blue'
+	uci set system.led_blue.sysfs='blue:system'
+	uci set system.led_blue.trigger='default-on'
+	uci set system.led_green='led'
+	uci set system.led_green.name='green'
+	uci set system.led_green.sysfs='green:system'
+	uci set system.led_green.trigger='off'
+	uci set system.led_red='led'
+	uci set system.led_red.name='red'
+	uci set system.led_red.sysfs='red:system'
+	uci set system.led_red.trigger='off'
+	uci commit system
+fi
+
+# Vendor default root password (hak5pineapple), unless one is already set.
+if command -v uci >/dev/null 2>&1; then
+	hash=$(awk -F: '$1=="root"{print $2}' /etc/shadow 2>/dev/null)
+	case "$hash" in
+	'$1$'*|'$5$'*|'$6$'*) ;;
+	*)
+		sed -i 's#^root:[^:]*:#root:$1$mk7dev$1CEZgNEssIv2WZ/DD1A6T1:#' /etc/shadow
+		chmod 600 /etc/shadow
+		;;
+	esac
+fi
+
+# Make sure the management AP config exists on a fresh image.
+if [ ! -f /etc/config/wireless ] && command -v wifi >/dev/null 2>&1; then
+	/sbin/wifi config >/dev/null 2>&1 || true
+fi
+
+/etc/init.d/mk7d enable 2>/dev/null || true
+/etc/init.d/pineapd enable 2>/dev/null || true
+[ -x /etc/init.d/sshd ] && /etc/init.d/sshd enable 2>/dev/null
+[ -x /etc/init.d/dropbear ] && /etc/init.d/dropbear enable 2>/dev/null
+exit 0

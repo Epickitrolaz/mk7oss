@@ -1,0 +1,5 @@
+#!/bin/bash
+
+sync
+echo "REBOOT" > /dev/console
+reboot

@@ -1,0 +1,62 @@
+#!/bin/sh /etc/rc.common
+# Enforce the MK7OSS management defaults on every boot.
+#
+# The eMMC overlay survives firmware upgrades, so first-boot uci-defaults can
+# be hidden by overlay whiteouts after a new squashfs is flashed.  This script
+# runs from /etc/rc.d before network/wpad and is idempotent.
+START=19
+
+apply() {
+	# Management network: 172.16.42.1 on the Ethernet port.
+	uci set network.lan.proto='static'
+	uci set network.lan.device='br-lan'
+	uci set network.lan.ipaddr='172.16.42.1'
+	uci set network.lan.netmask='255.255.255.0'
+	uci set network.lan.dns='1.1.1.1'
+	if ! uci show network 2>/dev/null | grep -q "name='br-lan'"; then
+		uci set network.br_lan='device'
+		uci set network.br_lan.name='br-lan'
+		uci set network.br_lan.type='bridge'
+		uci set network.br_lan.ports='eth0'
+	fi
+	uci set network.wcli='interface'
+	uci set network.wcli.ifname='wlan2'
+	uci set network.wcli.proto='dhcp'
+	uci set network.wcli.dns='1.1.1.1'
+	uci changes network | grep -q . && uci commit network
+
+	uci set dhcp.lan='dhcp'
+	uci set dhcp.lan.interface='lan'
+	uci set dhcp.lan.start='100'
+	uci set dhcp.lan.limit='150'
+	uci set dhcp.lan.leasetime='12h'
+	uci set dhcp.lan.dhcpv4='server'
+	uci set dhcp.wcli='dhcp'
+	uci set dhcp.wcli.interface='wcli'
+	uci set dhcp.wcli.ignore='1'
+	uci changes dhcp | grep -q . && uci commit dhcp
+
+	uci set system.@system[0].hostname='mk7'
+	uci changes system | grep -q . && uci commit system
+
+	mkdir -p /root/handshakes /var/log /var/run
+
+	# Keep the vendor default root password usable on a fresh overlay.
+	hash=$(awk -F: '$1=="root"{print $2}' /etc/shadow 2>/dev/null)
+	case "$hash" in
+	'$1$'*|'$5$'*|'$6$'*) ;;
+	*)
+		sed -i 's#^root:[^:]*:#root:$1$mk7dev$1CEZgNEssIv2WZ/DD1A6T1:#' /etc/shadow
+		chmod 600 /etc/shadow
+		;;
+	esac
+
+	# Generate a wireless config only if one does not exist yet.
+	if [ ! -f /etc/config/wireless ] && command -v wifi >/dev/null 2>&1; then
+		/sbin/wifi config >/dev/null 2>&1 || true
+	fi
+	return 0
+}
+
+start() { apply; }
+boot() { apply; }

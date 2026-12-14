@@ -128,6 +128,19 @@ rm -f /etc/rc.d/S99pineapple /etc/rc.d/S99pineapd
 Nothing in the SPI flash is modified; the stock squashfs stays byte-identical
 and the replacement lives in the eMMC overlay.
 
+## Full firmware image
+
+`firmware/` builds a complete OpenWrt 21.02.1 image from source for the
+official `hak5_wifi-pineapple-mk7` profile with MK7OSS as the userspace:
+
+* 6.3 MB sysupgrade image (stock 2.1.3: 24.9 MB)
+* Linux 5.4.154, squashfs rootfs, whole eMMC mounted as `/overlay`
+* React UI served by `mk7d`, no LuCI/Python/Hak5 application
+* tested in MK7Emu, including a stock 2.1.3 -> MK7OSS `sysupgrade`
+  (133/133 device checks)
+
+Build, flash and hardware notes are in [docs/firmware.md](docs/firmware.md).
+
 ## Testing
 
 * `test/run.sh` boots `mk7d --mock` on a temporary root and runs 90+ assertions
