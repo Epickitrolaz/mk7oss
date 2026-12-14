@@ -206,12 +206,12 @@ export function SettingsNetworkingPage() {
     if (!selectedAp || connecting) return;
     setConnecting(true);
     try {
-      await post("/api/settings/networking/clientmode/connect", {
+      const r = await post<{ success: boolean; warning?: string }>("/api/settings/networking/clientmode/connect", {
         ssid: selectedAp.ssid, bssid: selectedAp.bssid, channel: selectedAp.channel,
         password: password || selectedAp.password, encryption: selectedAp.encryption,
         hidden: !!selectedAp.hidden, interface: "wlan2",
       });
-      snack("Client Mode Connected");
+      snack(r.warning || "Client Mode Connected", !!r.warning);
       await load();
     } catch (e: any) {
       snack(e.message, true);
@@ -255,7 +255,7 @@ export function SettingsNetworkingPage() {
               <table className="mat">
                 <thead><tr><th>SSID</th><th>Signal</th><th>Security</th></tr></thead>
                 <tbody>{scanResults.map((a, i) => (
-                  <tr key={i} className="clickable" onClick={() => setSelectedAp(a)}>
+                  <tr key={i} className="clickable" onClick={() => { setSelectedAp(a); setPassword(""); }}>
                     <td>{selectedAp === a ? <b>{a.ssid}</b> : a.ssid}</td><td>{a.signal}</td><td>{a.encryption}</td>
                   </tr>
                 ))}</tbody>
@@ -266,7 +266,7 @@ export function SettingsNetworkingPage() {
           {connecting && (
             <div className="scan-status">
               <span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} />
-              Connecting to {selectedAp?.ssid || "network"}…
+              Connecting to {selectedAp?.ssid || "network"}… This can take up to a minute.
             </div>
           )}
           <div className="row end">

@@ -645,6 +645,19 @@ static int parse_iw_scan_text(const char *out, jval *arr, char seen[256][18], in
                 if (c) json_obj_setint(cur, "channel", atoi(c + 1));
             } else if (str_startswith(l, "RSN:") || str_startswith(l, "WPA:")) {
                 json_obj_setstr(cur, "encryption", "psk2+ccmp");
+            } else if (strstr(l, "Authentication suites:")) {
+                const char *a = strchr(l, ':');
+                if (a) {
+                    a++;
+                    if (strstr(a, "SAE") && !strstr(a, "PSK"))
+                        json_obj_setstr(cur, "encryption", "sae");
+                    else if (strstr(a, "OWE"))
+                        json_obj_setstr(cur, "encryption", "owe");
+                    else if (strstr(a, "802.1X"))
+                        json_obj_setstr(cur, "encryption", "8021x");
+                    else if (strstr(a, "PSK"))
+                        json_obj_setstr(cur, "encryption", "psk2+ccmp");
+                }
             } else if (str_startswith(l, "capability:") && strstr(l, "Privacy")) {
                 if (str_eq(json_gets(cur, "encryption", "none"), "none"))
                     json_obj_setstr(cur, "encryption", "wep");
@@ -657,9 +670,10 @@ static int parse_iw_scan_text(const char *out, jval *arr, char seen[256][18], in
     return 0;
 }
 
-static int iface_band_mask(const char *iface)
+static int phy_band_mask(const char *phy)
 {
-    char *cmd = xasprintf("iw phy $(iw dev %s info 2>/dev/null | awk '/wiphy/{print \"phy\"$2}') info 2>/dev/null", iface);
+    if (!phy || !*phy) return 0;
+    char *cmd = xasprintf("iw phy %s info 2>/dev/null", phy);
     char *out = NULL;
     run_shell(cmd, &out, NULL, 6000);
     free(cmd);
@@ -669,7 +683,56 @@ static int iface_band_mask(const char *iface)
         if (strstr(out, "Band 2:")) mask |= 1; /* 5 GHz */
     }
     free(out);
-    return mask ? mask : 3;
+    return mask;
+}
+
+static int iface_band_mask(const char *iface)
+{
+    char *cmd = xasprintf("iw dev %s info 2>/dev/null | awk '/wiphy/{print \"phy\"$2; exit}'", iface);
+    char *out = NULL;
+    run_shell(cmd, &out, NULL, 4000);
+    free(cmd);
+    if (!out) return 0;
+    char *phy = str_trim(out);
+    int mask = phy_band_mask(phy);
+    free(out);
+    return mask;
+}
+
+/* The STA interface may not exist yet (it is created only when the UCI
+   section is enabled).  Fall back to mapping the radio path to its phy, then
+   to the configured band/hwmode, so scan results are still band-filtered. */
+static int radio_band_mask(const char *radio)
+{
+    if (!radio || !*radio) return 0;
+    char *path = uci_get_conf("wireless", radio, "path");
+    char *band = uci_get_conf("wireless", radio, "band");
+    char *hw = uci_get_conf("wireless", radio, "hwmode");
+    int mask = 0;
+    if (path && *path) {
+        char *cmd = xasprintf("for d in /sys/class/ieee80211/phy*; do "
+                             "l=$(readlink \"$d/device\" 2>/dev/null); "
+                             "case \"$l\" in *\"%s\"*) basename \"$d\"; break;; esac; "
+                             "done", path);
+        char *out = NULL;
+        run_shell(cmd, &out, NULL, 4000);
+        free(cmd);
+        if (out) {
+            char *phy = str_trim(out);
+            if (*phy) mask = phy_band_mask(phy);
+            free(out);
+        }
+    }
+    if (!mask) {
+        if ((band && strstr(band, "5g")) ||
+            (hw && (strstr(hw, "11a") || strstr(hw, "11ac") || strstr(hw, "11ad"))))
+            mask = 1;
+        else if ((band && strstr(band, "2g")) ||
+                 (hw && (strstr(hw, "11g") || strstr(hw, "11b") || strstr(hw, "11n"))))
+            mask = 2;
+    }
+    free(path); free(band); free(hw);
+    return mask;
 }
 
 static void filter_scan_band(jval *arr, int mask)
@@ -688,9 +751,222 @@ static void filter_scan_band(jval *arr, int mask)
     arr->u.a.n = n;
 }
 
+#define CLIENT_IDLE_SSID "mk7oss-client-idle"
+
+static void sec_unset(uci_section *s, const char *opt)
+{
+    if (!s) return;
+    for (size_t i = 0; i < s->nopt; i++) {
+        if (str_eq(s->optk[i], opt)) {
+            free(s->optk[i]); free(s->optv[i]);
+            memmove(&s->optk[i], &s->optk[i + 1], (s->nopt - i - 1) * sizeof(char *));
+            memmove(&s->optv[i], &s->optv[i + 1], (s->nopt - i - 1) * sizeof(char *));
+            s->nopt--;
+            return;
+        }
+    }
+}
+
+static uci_section *find_client_iface(uci_package *w)
+{
+    for (uci_section *s = w->sections; s; s = s->next) {
+        if (!str_eq(s->type, "wifi-iface")) continue;
+        const char *in = uci_sec_get(s, "ifname");
+        if (in && str_eq(in, "wlan2")) return s;
+    }
+    for (uci_section *s = w->sections; s; s = s->next) {
+        if (!str_eq(s->type, "wifi-iface")) continue;
+        const char *mode = uci_sec_get(s, "mode");
+        const char *net = uci_sec_get(s, "network");
+        if (mode && str_eq(mode, "sta") && net && str_eq(net, "wcli"))
+            return s;
+    }
+    return NULL;
+}
+
+static uci_section *pick_radio(uci_package *w, const char *pref)
+{
+    if (pref && *pref) {
+        uci_section *s = uci_find(w, pref);
+        if (s && str_eq(s->type, "wifi-device")) return s;
+    }
+    uci_section *r2 = uci_find(w, "radio2");
+    if (r2 && str_eq(r2->type, "wifi-device")) return r2;
+    uci_section *last = NULL;
+    for (uci_section *s = w->sections; s; s = s->next)
+        if (str_eq(s->type, "wifi-device")) last = s;
+    return last;
+}
+
+static char *client_radio_name(uci_package *w, uci_section *sec)
+{
+    const char *dev = sec ? uci_sec_get(sec, "device") : NULL;
+    if (dev && *dev) return xstrdup(dev);
+    uci_section *r = pick_radio(w, NULL);
+    return xstrdup(r && r->name ? r->name : "radio0");
+}
+
+/* Make sure the STA section exists and is enabled.  Returns non-zero when the
+   UCI file changed (and therefore needs a wifi reload). */
+static int client_ensure(int clear_stale, char **radio_out)
+{
+    uci_package *w = uci_load("wireless");
+    uci_section *sec = find_client_iface(w);
+    int changed = 0;
+    if (!sec) {
+        sec = uci_add(w, "wifi-iface", NULL);
+        uci_section *r = pick_radio(w, NULL);
+        const char *dev = r && r->name ? r->name : "radio0";
+        uci_sec_set(sec, "device", dev);
+        uci_sec_set(sec, "ifname", "wlan2");
+        uci_sec_set(sec, "network", "wcli");
+        uci_sec_set(sec, "mode", "sta");
+        uci_sec_set(sec, "ssid", CLIENT_IDLE_SSID);
+        uci_sec_set(sec, "encryption", "none");
+        uci_sec_setb(sec, "disabled", 0);
+        changed = 1;
+    } else {
+        const char *dev = uci_sec_get(sec, "device");
+        if (!dev || !*dev) {
+            uci_section *r = pick_radio(w, NULL);
+            uci_sec_set(sec, "device", r && r->name ? r->name : "radio0");
+            changed = 1;
+        }
+        const char *mode = uci_sec_get(sec, "mode");
+        if (!mode || !str_eq(mode, "sta")) {
+            uci_sec_set(sec, "mode", "sta");
+            changed = 1;
+        }
+        const char *net = uci_sec_get(sec, "network");
+        if (!net || !str_eq(net, "wcli")) {
+            uci_sec_set(sec, "network", "wcli");
+            changed = 1;
+        }
+        if (uci_sec_get(sec, "default_disabled")) {
+            sec_unset(sec, "default_disabled");
+            changed = 1;
+        }
+        const char *dis = uci_sec_get(sec, "disabled");
+        if (dis && (str_eq(dis, "1") || str_ieq(dis, "true") || str_ieq(dis, "yes"))) {
+            if (clear_stale) {
+                uci_sec_set(sec, "ssid", CLIENT_IDLE_SSID);
+                uci_sec_set(sec, "encryption", "none");
+                sec_unset(sec, "key");
+                sec_unset(sec, "bssid");
+            }
+            uci_sec_setb(sec, "disabled", 0);
+            changed = 1;
+        }
+        if (clear_stale) {
+            const char *ss = uci_sec_get(sec, "ssid");
+            if (!ss || !*ss) {
+                uci_sec_set(sec, "ssid", CLIENT_IDLE_SSID);
+                uci_sec_set(sec, "encryption", "none");
+                sec_unset(sec, "key");
+                sec_unset(sec, "bssid");
+                changed = 1;
+            }
+        }
+    }
+    char *radio = client_radio_name(w, sec);
+    if (changed) {
+        w->dirty = 1;
+        uci_save(w);
+    }
+    uci_free(w);
+    *radio_out = radio;
+    return changed;
+}
+
+static void client_reload(const char *radio)
+{
+    if (radio && *radio)
+        run_q("wifi reload %s >/dev/null 2>&1", radio);
+    else
+        run_q("wifi reload >/dev/null 2>&1");
+}
+
+static int wait_iface(const char *iface, int secs)
+{
+    for (int i = 0; i < secs; i++) {
+        if (if_nametoindex(iface)) return 1;
+        sleep(1);
+    }
+    return 0;
+}
+
+static int wpa_conf_matches(const char *ssid, const char *key, const char *bssid)
+{
+    size_t len = 0;
+    char *conf = read_file("/var/run/wpa_supplicant-wlan2.conf", &len);
+    if (!conf) return 0;
+    char needle[512];
+    int ok = 1;
+    snprintf(needle, sizeof(needle), "ssid=\"%s\"", ssid ? ssid : "");
+    if (!strstr(conf, needle)) ok = 0;
+    if (ok && key && *key) {
+        snprintf(needle, sizeof(needle), "psk=\"%s\"", key);
+        if (!strstr(conf, needle)) ok = 0;
+    }
+    if (ok && bssid && *bssid) {
+        snprintf(needle, sizeof(needle), "bssid=%s", bssid);
+        if (!strstr(conf, needle)) ok = 0;
+    }
+    free(conf);
+    return ok;
+}
+
+static int wait_wpa_conf(const char *ssid, const char *key, const char *bssid, int secs)
+{
+    for (int i = 0; i < secs; i++) {
+        if (if_nametoindex("wlan2") && wpa_conf_matches(ssid, key, bssid))
+            return 1;
+        sleep(1);
+    }
+    return 0;
+}
+
+static char *log_since(const char *marker)
+{
+    char *cmd = xasprintf("logread 2>/dev/null | sed -n '/%s/,$p' 2>/dev/null | "
+                          "grep -iE 'wlan2|wpa_supplicant' | tail -n 60", marker);
+    char *out = NULL;
+    run_shell(cmd, &out, NULL, 5000);
+    free(cmd);
+    return out;
+}
+
+static void connect_failure_reason(const char *logs, const char *ssid,
+                                   char *err, size_t errlen)
+{
+    const char *why = NULL;
+    if (logs && (strstr(logs, "pre-shared key may be incorrect") ||
+                 strstr(logs, "WRONG_KEY") ||
+                 strstr(logs, "4-Way Handshake failed")))
+        why = "wrong password or incompatible Wi-Fi security";
+    else if (logs && (strstr(logs, "No network with SSID") ||
+                      strstr(logs, "SSID not found") ||
+                      strstr(logs, "CTRL-EVENT-NETWORK-NOT-FOUND")))
+        why = "network not found; it may be out of range";
+    else if (logs && (strstr(logs, "Failed to create interface") ||
+                      strstr(logs, "IFUP_ERROR")))
+        why = "the client radio wlan2 did not start";
+    else if (logs && strstr(logs, "reason=15"))
+        why = "the access point rejected the password (4-way handshake timeout)";
+    else
+        why = "association timed out";
+    snprintf(err, errlen, "Failed to connect to %s: %s",
+             (ssid && *ssid) ? ssid : "network", why);
+    if (logs && *logs) log_msg(LOG_WARN, "client connect failed: %s", logs);
+}
+
 static int scan_one_interface(const char *iface, jval *arr, char seen[256][18], int *nseen)
 {
-    if (!if_nametoindex(iface)) return 0;
+    if (!if_nametoindex(iface)) {
+        int waited = 0;
+        while (!if_nametoindex(iface) && waited < 8) { sleep(1); waited++; }
+        if (!if_nametoindex(iface)) return 0;
+    }
     char *cmd = xasprintf("ip link set dev %s up 2>/dev/null; "
                           "iw dev %s scan 2>/dev/null", iface, iface);
     char *out = NULL;
@@ -701,14 +977,20 @@ static int scan_one_interface(const char *iface, jval *arr, char seen[256][18], 
     free(out);
     if (json_len(arr) > before) return 1;
     /* An active scan returns EBUSY while wpa_supplicant or the radio is
-       already scanning; the cached scan dump still contains valid BSSes. */
-    cmd = xasprintf("iw dev %s scan dump 2>/dev/null", iface);
-    out = NULL;
-    run_shell(cmd, &out, NULL, 5000);
-    free(cmd);
-    parse_iw_scan_text(out, arr, seen, nseen);
-    free(out);
-    return json_len(arr) > before;
+       already scanning; the cached scan dump still contains valid BSSes.
+       Right after a reload the supplicant's first scan may not have finished,
+       so poll the dump briefly instead of returning an empty list. */
+    for (int attempt = 0; attempt < 8; attempt++) {
+        cmd = xasprintf("iw dev %s scan dump 2>/dev/null", iface);
+        out = NULL;
+        run_shell(cmd, &out, NULL, 5000);
+        free(cmd);
+        parse_iw_scan_text(out, arr, seen, nseen);
+        free(out);
+        if (json_len(arr) > before) return 1;
+        sleep(1);
+    }
+    return 0;
 }
 
 int h_settings_clientmode_scan(http_req *req, http_res *res)
@@ -717,15 +999,79 @@ int h_settings_clientmode_scan(http_req *req, http_res *res)
     char seen[256][18];
     int nseen = 0;
     if (!is_mock()) {
-        const char *cands[] = { "wlan2", "wlan0", "wlan1", NULL };
-        for (int i = 0; cands[i]; i++) {
-            if (scan_one_interface(cands[i], arr, seen, &nseen)) break;
+        char *radio = NULL;
+        int changed = client_ensure(1, &radio);
+        if (changed) {
+            client_reload(radio);
+            wait_wpa_conf(CLIENT_IDLE_SSID, NULL, NULL, 20);
+        } else if (!if_nametoindex("wlan2")) {
+            if (!wait_iface("wlan2", 10)) {
+                client_reload(radio);
+                wait_wpa_conf(CLIENT_IDLE_SSID, NULL, NULL, 20);
+            }
         }
-        filter_scan_band(arr, iface_band_mask("wlan2"));
+        if (!if_nametoindex("wlan2")) {
+            free(radio);
+            jval *e = json_err_obj("Client wireless interface wlan2 is unavailable");
+            http_send_json(req, res, 500, e);
+            return 0;
+        }
+        int mask = iface_band_mask("wlan2");
+        if (!mask) mask = radio_band_mask(radio);
+        if (!mask) mask = 3;
+        scan_one_interface("wlan2", arr, seen, &nseen);
+        filter_scan_band(arr, mask);
+        free(radio);
     }
     jval *o = json_obj();
     json_obj_set(o, "results", arr);
     http_send_json(req, res, 200, o);
+    return 0;
+}
+
+static int contains_ci(const char *hay, const char *needle)
+{
+    if (!hay || !needle || !*needle) return 0;
+    size_t nl = strlen(needle);
+    for (; *hay; hay++) {
+        size_t i = 0;
+        while (i < nl && hay[i] &&
+               tolower((unsigned char)hay[i]) == tolower((unsigned char)needle[i]))
+            i++;
+        if (i == nl) return 1;
+    }
+    return 0;
+}
+
+static int link_matches(const char *link, const char *bssid, const char *ssid)
+{
+    if (!link || !strstr(link, "Connected")) return 0;
+    if (bssid && *bssid) return contains_ci(link, bssid);
+    if (ssid && *ssid) {
+        const char *p = strstr(link, "SSID:");
+        if (!p) return 0;
+        p += 5;
+        const char *e = strchr(p, '\n');
+        char tmp[256];
+        size_t n = e ? (size_t)(e - p) : strlen(p);
+        if (n >= sizeof(tmp)) n = sizeof(tmp) - 1;
+        memcpy(tmp, p, n);
+        tmp[n] = 0;
+        return str_eq(str_trim(tmp), ssid);
+    }
+    return 1;
+}
+
+static int log_connect_state(const char *logs, const char *bssid)
+{
+    if (!logs) return 0;
+    if (strstr(logs, "pre-shared key may be incorrect") ||
+        strstr(logs, "WRONG_KEY") ||
+        strstr(logs, "4-Way Handshake failed"))
+        return -1;
+    if (strstr(logs, "CTRL-EVENT-CONNECTED") &&
+        (!bssid || !*bssid || contains_ci(logs, bssid)))
+        return 1;
     return 0;
 }
 
@@ -739,77 +1085,154 @@ int h_settings_clientmode_connect(http_req *req, http_res *res)
     const char *enc = json_gets(body, "encryption", "none");
     int hidden = json_getb(body, "hidden", 0);
     int channel = (int)json_geti(body, "channel", 0);
+    if (!ssid || !*ssid) {
+        json_free(body);
+        http_send_json(req, res, 400, json_err_obj("No network selected"));
+        return 0;
+    }
+    if (enc && (strstr(enc, "8021x") || strstr(enc, "wpa2+ccmp") || strstr(enc, "wpa+ccmp"))) {
+        json_free(body);
+        http_send_json(req, res, 400,
+            json_err_obj("Enterprise/802.1X networks are not supported in Client Mode"));
+        return 0;
+    }
+
+    char *radio = NULL;
+    client_ensure(0, &radio);
     if (channel > 0) {
         int mask = iface_band_mask("wlan2");
-        if (!((channel <= 14 && (mask & 2)) || (channel > 14 && (mask & 1)))) {
+        if (!mask) mask = radio_band_mask(radio);
+        if (mask && !((channel <= 14 && (mask & 2)) ||
+                      (channel > 14 && (mask & 1)))) {
+            free(radio);
             json_free(body);
-            http_send_json(req, res, 400, json_err_obj("Selected network is on a band not supported by wlan2"));
+            http_send_json(req, res, 400,
+                json_err_obj("Selected network is on a band not supported by the client radio"));
             return 0;
         }
     }
+
     uci_package *w = uci_load("wireless");
-    uci_section *sec = NULL;
-    for (uci_section *s = w->sections; s; s = s->next) {
-        if (str_eq(s->type, "wifi-iface")) {
-            const char *in = uci_sec_get(s, "ifname");
-            if (in && str_eq(in, "wlan2")) { sec = s; break; }
-        }
-    }
+    uci_section *sec = find_client_iface(w);
     if (!sec) {
-        const char *dev = "radio2";
-        uci_section *found = uci_find(w, "radio2");
-        if (!found) {
-            uci_section *last = NULL;
-            for (uci_section *s = w->sections; s; s = s->next)
-                if (str_eq(s->type, "wifi-device")) last = s;
-            if (last && last->name) dev = last->name;
-        }
-        sec = uci_add(w, "wifi-iface", NULL);
-        uci_sec_set(sec, "device", dev);
-        uci_sec_set(sec, "ifname", "wlan2");
-        uci_sec_set(sec, "network", "wcli");
-        uci_sec_set(sec, "mode", "sta");
+        free(radio);
+        uci_free(w);
+        json_free(body);
+        http_send_json(req, res, 500, json_err_obj("Client interface wlan2 is unavailable"));
+        return 0;
     }
+    const char *dev = uci_sec_get(sec, "device");
+    if (!dev || !*dev) {
+        uci_section *r = pick_radio(w, radio);
+        uci_sec_set(sec, "device", r && r->name ? r->name : "radio0");
+    }
+    const char *old_ssid = uci_sec_get(sec, "ssid");
+    const char *old_enc = uci_sec_get(sec, "encryption");
+    const char *old_key = uci_sec_get(sec, "key");
+    const char *old_bssid = uci_sec_get(sec, "bssid");
+    const char *want_enc = *enc ? enc : "none";
+    const char *want_key = (*pass && !str_eq(want_enc, "none")) ? pass : "";
+    int same_cfg = old_ssid && str_eq(old_ssid, ssid) &&
+                   str_eq(old_enc ? old_enc : "none", want_enc) &&
+                   str_eq(old_key ? old_key : "", want_key) &&
+                   ((!old_bssid || !*old_bssid) ? !*bssid
+                                                : (*bssid && str_ieq(old_bssid, bssid)));
+    int already = 0;
+    if (!is_mock() && if_nametoindex("wlan2")) {
+        char *link_now = NULL;
+        run_shell("iw dev wlan2 link 2>/dev/null", &link_now, NULL, 4000);
+        already = link_matches(link_now, bssid, ssid);
+        free(link_now);
+    }
+    uci_sec_set(sec, "ifname", "wlan2");
+    uci_sec_set(sec, "network", "wcli");
+    uci_sec_set(sec, "mode", "sta");
     uci_sec_set(sec, "ssid", ssid);
     if (*bssid) uci_sec_set(sec, "bssid", bssid);
+    else sec_unset(sec, "bssid");
     uci_sec_set(sec, "encryption", *enc ? enc : "none");
-    if (*pass) uci_sec_set(sec, "key", pass);
-    else uci_unset(w, sec->name ? sec->name : "wlan2", "key");
+    if (*pass && !str_eq(enc, "none")) uci_sec_set(sec, "key", pass);
+    else sec_unset(sec, "key");
     uci_sec_setb(sec, "hidden", hidden);
     uci_sec_setb(sec, "disabled", 0);
+    sec_unset(sec, "default_disabled");
     w->dirty = 1;
     uci_save(w);
     uci_free(w);
+
     int connected = is_mock();
+    char marker[64] = "";
     char *ip = NULL;
+    char warn[192] = "";
     if (!is_mock()) {
-        run_q("wifi reload >/dev/null 2>&1");
-        for (int i = 0; i < 15 && !connected; i++) {
-            sleep(1);
-            char *link = NULL;
-            run_shell("iw dev wlan2 link 2>/dev/null", &link, NULL, 4000);
-            connected = link && strstr(link, "Connected");
-            free(link);
+        if (same_cfg && already) {
+            connected = 1;
+        } else {
+            /* Rapid disconnect/scan/connect sequences can leave a netifd
+               reload in flight.  Try once, and retry a failed association
+               once after the radio has settled. */
+            for (int attempt = 0; attempt < 2 && !connected; attempt++) {
+                if (attempt) sleep(2);
+                snprintf(marker, sizeof(marker), "mk7oss-connect-%lld-%d", now_ms(), attempt);
+                run_q("logger -t mk7oss '%s' >/dev/null 2>&1", marker);
+                client_reload(radio);
+                wait_wpa_conf(ssid, want_key, *bssid ? bssid : NULL, 20);
+                for (int i = 0; i < 45 && !connected; i++) {
+                    sleep(1);
+                    char *logs = log_since(marker);
+                    int state = log_connect_state(logs, bssid);
+                    free(logs);
+                    if (state < 0) break;
+                    if (state == 1 && if_nametoindex("wlan2")) {
+                        char *link = NULL;
+                        run_shell("iw dev wlan2 link 2>/dev/null", &link, NULL, 4000);
+                        connected = link_matches(link, bssid, ssid);
+                        free(link);
+                        if (connected) break;
+                    }
+                }
+                if (!connected) log_msg(LOG_WARN, "client connect attempt %d failed", attempt + 1);
+            }
         }
         if (connected) {
-            run_q("ifup wcli >/dev/null 2>&1");
-            for (int i = 0; i < 12; i++) {
+            int link_lost = 0;
+            for (int i = 0; i < 30; i++) {
                 ip = iface_ip("wlan2");
                 if (ip && *ip) break;
                 free(ip);
                 ip = NULL;
+                char *link = NULL;
+                run_shell("iw dev wlan2 link 2>/dev/null", &link, NULL, 4000);
+                int matched = link_matches(link, bssid, ssid);
+                free(link);
+                if (!matched) { link_lost = 1; break; }
                 sleep(1);
+            }
+            if (link_lost) {
+                connected = 0;
+            } else if (!ip || !*ip) {
+                snprintf(warn, sizeof(warn),
+                         "Connected to %s, but DHCP did not provide an IP address", ssid);
             }
         }
     }
-    json_free(body);
+
     if (connected || is_mock()) {
         notify("Settings", 4, "Client Mode Connected");
         jval *o = json_ok();
         if (ip && *ip) json_obj_setstr(o, "ip", ip);
+        if (*warn) json_obj_setstr(o, "warning", warn);
+        free(radio);
+        json_free(body);
         http_send_json(req, res, 200, o);
     } else {
-        http_send_json(req, res, 500, json_err_obj("Failed to connect"));
+        char err[320];
+        char *logs = is_mock() ? NULL : log_since(marker);
+        connect_failure_reason(logs, ssid, err, sizeof(err));
+        free(logs);
+        free(radio);
+        json_free(body);
+        http_send_json(req, res, 500, json_err_obj(err));
     }
     free(ip);
     return 0;
@@ -818,16 +1241,25 @@ int h_settings_clientmode_connect(http_req *req, http_res *res)
 int h_settings_clientmode_disconnect(http_req *req, http_res *res)
 {
     uci_package *w = uci_load("wireless");
-    for (uci_section *s = w->sections; s; s = s->next) {
-        if (str_eq(s->type, "wifi-iface")) {
-            const char *in = uci_sec_get(s, "ifname");
-            if (in && str_eq(in, "wlan2")) { uci_sec_setb(s, "disabled", 1); break; }
-        }
+    uci_section *sec = find_client_iface(w);
+    char *radio = NULL;
+    if (sec) {
+        radio = client_radio_name(w, sec);
+        uci_sec_set(sec, "ssid", CLIENT_IDLE_SSID);
+        uci_sec_set(sec, "encryption", "none");
+        uci_sec_setb(sec, "disabled", 0);
+        sec_unset(sec, "key");
+        sec_unset(sec, "bssid");
+        sec_unset(sec, "default_disabled");
+        w->dirty = 1;
+        uci_save(w);
     }
-    w->dirty = 1;
-    uci_save(w);
     uci_free(w);
-    if (!is_mock()) run_q("wifi reload >/dev/null 2>&1");
+    if (!is_mock()) {
+        client_reload(radio);
+        wait_wpa_conf(CLIENT_IDLE_SSID, NULL, NULL, 15);
+    }
+    free(radio);
     http_send_json(req, res, 200, json_ok());
     return 0;
 }
